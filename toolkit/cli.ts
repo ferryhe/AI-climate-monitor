@@ -12,6 +12,7 @@ import {stage} from "./release/index.ts";
 import {local,prepare,read,save,format} from "./workspace.ts";
 import {importBatch} from "./dashboard/database.ts";
 import {dashboard} from "./dashboard/index.ts";
+import {publicArchive} from "./release/archive.ts";
 
 const [task,...args]=process.argv.slice(2);
 function arg(n:number) {
@@ -26,6 +27,7 @@ const tasks:Record<string,()=>unknown>={
   archive:()=>archive(arg(0)),
   "import-batch":()=>importBatch(arg(0)),
   dashboard:()=>dashboard(arg(0)),
+  "public-archive":()=>publicArchive(arg(0),args[1]),
   highlights:()=>highlights(arg(0)),
   "highlight-candidates":()=>candidates(arg(0)),
   intake:()=>saveIntake(read(arg(0)) as Draft),

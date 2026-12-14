@@ -26,13 +26,13 @@ const review={reportUrl:"https://example.org/march.pdf",selected:[{ref:"u1",url:
 const edition=resolveDraft(draft,review,sources);
 
 test("All public editions resolve sources, geography, insight and local PDFs",()=>{
-  const catalog=read("docs/data/catalog.json");
+  const catalog=read("tests/fixtures/catalog.json");
   validateCatalog(catalog);
   for (const m of catalog.months) {
-    const e=read("docs/data/months/"+m+".json");
+    const e=read("tests/fixtures/months/"+m+".json");
     validateEdition(e,catalog.sources);
     assert.equal(e.month,m);
-    if (e.reportUrl.startsWith("reports/")) assert.equal(readFileSync(join(checkout,"docs",e.reportUrl)).subarray(0,5).toString(),"%PDF-");
+    if (e.reportUrl?.startsWith("reports/")) assert.equal(readFileSync(join(checkout,"docs",e.reportUrl)).subarray(0,5).toString(),"%PDF-");
     for (const v of ["updates","summary","events","insight","sources"] as const) {
       const rows=rowsFor(v,e,catalog.sources);
       assert.equal([...counts(rows,"country").values()].reduce((a,b)=>a+b,0),rows.length);
@@ -80,6 +80,8 @@ test("Registry, IDs, date validity, links and monthly insight references",()=>{
   assert.throws(()=>validateSources([{...profile,url:"javascript:alert(1)"}]));
   assert.throws(()=>validateEdition(edition,[]));
   assert.throws(()=>validateEdition({...edition,reportUrl:"../internal.pdf"},sources));
+  assert.doesNotThrow(()=>validateEdition({...edition,reportUrl:undefined},sources));
+  assert.throws(()=>validateEdition({...edition,reportUrl:""},sources));
   assert.throws(()=>validateEdition({...edition,items:[...edition.items,...edition.items]},sources));
   assert.throws(()=>validateEdition({...edition,insight:[{target:"missing",reason:"why"}]},sources));
   assert.throws(()=>validateEdition({...edition,items:[{...edition.items[0],date:"2026-02-29"}]},sources));

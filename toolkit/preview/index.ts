@@ -4,6 +4,7 @@ import {join,extname} from "node:path";
 import {checkout,within} from "../workspace.ts";
 
 const contentTypes:Record<string,string>={
+  ".bin":"application/octet-stream",
   ".js":"text/javascript",".css":"text/css",".html":"text/html",".pdf":"application/pdf",".json":"application/json"
 };
 export async function preview(port=0) {

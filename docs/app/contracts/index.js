@@ -57,7 +57,7 @@ export function validateEdition(data, sources) {
             !!data.introduction.trim() && data.introduction.length <= 320, "Invalid insight introduction");
     monthKey(data.month);
     check(data.sample === undefined || typeof data.sample === "boolean", "Invalid sample flag");
-    if (data.reportUrl !== "reports/" + data.month + ".pdf")
+    if (data.reportUrl !== undefined && data.reportUrl !== "reports/" + data.month + ".pdf")
         url(data.reportUrl);
     check(Array.isArray(data.items) && data.items.length, "Empty edition");
     const ids = new Map();

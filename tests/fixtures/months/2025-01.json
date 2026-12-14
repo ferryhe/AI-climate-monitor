@@ -1,7 +1,6 @@
 {
   "month": "2025-01",
   "sample": true,
-  "reportUrl": "reports/2025-01.pdf",
   "items": [
     {
       "kind": "updates",

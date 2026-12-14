@@ -12,7 +12,7 @@ export function bundle(rows:Publication[]) {
     validateSources(snapshot);
     validateEdition(edition,snapshot);
     if (edition.sample) throw Error("Cannot stage sample data");
-    if (edition.reportUrl.startsWith("reports/") && !existsSync(join(checkout,"docs",edition.reportUrl)))
+    if (edition.reportUrl?.startsWith("reports/") && !existsSync(join(checkout,"docs",edition.reportUrl)))
       throw Error("Missing approved public PDF for "+edition.month);
     for (const source of snapshot) byId.set(source.id,source);
     editions.push(edition);

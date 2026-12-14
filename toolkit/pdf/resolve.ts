@@ -2,7 +2,7 @@ import {validateEdition, type Source, type Pick} from "../../contracts/index.ts"
 import type {Draft} from "./model.ts";
 
 export type Decision = {
-  reportUrl:string;
+  reportUrl?:string;
   selected: {ref:string; sourceId:string; url:string; date?:string; endDate?:string; title?:string; text?:string}[];
   insight: Pick[];
 };
