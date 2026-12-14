@@ -1,3 +1,4 @@
+import "./theme.ts";
 import {openArchive,packed} from "./archive/load.ts";
 import {showArchive} from "./archive/view.ts";
 import {calendarFilters} from "./events/filters.ts";
