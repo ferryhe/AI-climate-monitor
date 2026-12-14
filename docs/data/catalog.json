@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "months": [
+    "2025-03",
+    "2025-01"
+  ],
+  "sources": [
+    {
+      "id": "noaa",
+      "name": "NOAA National Centers for Environmental Information",
+      "country": "US",
+      "url": "https://www.ncei.noaa.gov/"
+    },
+    {
+      "id": "ecmwf",
+      "name": "ECMWF · Copernicus Climate Change Service",
+      "country": "GB",
+      "url": "https://climate.copernicus.eu/"
+    },
+    {
+      "id": "wmo",
+      "name": "World Meteorological Organization",
+      "country": "CH",
+      "url": "https://wmo.int/"
+    },
+    {
+      "id": "munich-re",
+      "name": "Munich Re",
+      "country": "DE",
+      "url": "https://www.munichre.com/"
+    },
+    {
+      "id": "undrr",
+      "name": "UN Office for Disaster Risk Reduction",
+      "country": "CH",
+      "url": "https://www.undrr.org/"
+    },
+    {
+      "id": "unfccc",
+      "name": "UN Climate Change Secretariat",
+      "country": "DE",
+      "url": "https://unfccc.int/"
+    }
+  ]
+}

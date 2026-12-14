@@ -1,0 +1,72 @@
+{
+  "month": "2025-01",
+  "sample": true,
+  "reportUrl": "reports/2025-01.pdf",
+  "items": [
+    {
+      "kind": "updates",
+      "id": "year",
+      "sourceId": "ecmwf",
+      "date": "2025-01-10",
+      "title": "Copernicus confirms 2024 as the warmest year recorded",
+      "text": "The annual dataset puts global mean temperature more than 1.5°C above the pre-industrial reference for a single calendar year.",
+      "url": "https://climate.copernicus.eu/copernicus-2024-first-year-exceed-15degc-above-pre-industrial-level"
+    },
+    {
+      "kind": "updates",
+      "id": "cat",
+      "sourceId": "munich-re",
+      "date": "2025-01-09",
+      "title": "Insured natural disaster losses reach US$140 billion",
+      "text": "Munich Re estimates that insurers covered US$140 billion in losses from natural disasters in 2024. Only two years since 1980 cost insurers more.",
+      "url": "https://www.munichre.com/content/dam/munichre/mrwebsitespressreleases/MunichRe-Mediarelease2025-NatCat2024.pdf"
+    },
+    {
+      "kind": "summary",
+      "id": "pricing",
+      "sourceId": "munich-re",
+      "date": "2025-01-09",
+      "title": "Separate exposure growth from changing hazards",
+      "text": "Before using global losses as a pricing input, reconcile changes in values insured, coverage and inflation with the portfolio under review.",
+      "url": "https://www.munichre.com/content/dam/munichre/mrwebsitespressreleases/MunichRe-Mediarelease2025-NatCat2024.pdf"
+    },
+    {
+      "kind": "summary",
+      "id": "period",
+      "sourceId": "ecmwf",
+      "date": "2025-01-10",
+      "title": "Distinguish an annual observation from a long-term trend",
+      "text": "A single year above 1.5°C has a different time horizon from the climate scenarios used for long-term stress testing.",
+      "url": "https://climate.copernicus.eu/copernicus-2024-first-year-exceed-15degc-above-pre-industrial-level"
+    },
+    {
+      "kind": "events",
+      "id": "warning-day",
+      "sourceId": "wmo",
+      "date": "2025-03-23",
+      "title": "World Meteorological Day",
+      "text": "The 2025 observance focused on gaps in early warnings. Check which exposed communities receive actionable alerts.",
+      "url": "https://wmo.int/site/world-meteorological-day-2025/statements/united-nations-secretary-generals-message-world-meteorological-day-2025"
+    },
+    {
+      "kind": "events",
+      "id": "geneva",
+      "sourceId": "undrr",
+      "date": "2025-06-02",
+      "title": "Global Platform for Disaster Risk Reduction",
+      "text": "The Geneva meeting brought together governments and practitioners to discuss disaster prevention and resilience.",
+      "url": "https://www.undrr.org/event/eighth-session-global-platform-disaster-risk-reduction-gp2025",
+      "endDate": "2025-06-06"
+    }
+  ],
+  "insight": [
+    {
+      "target": "warning-day",
+      "reason": "Review early warning coverage in high-exposure regions."
+    },
+    {
+      "target": "cat",
+      "reason": "Compare the global loss total with the insurer’s own mix of perils, coverage and exposures."
+    }
+  ]
+}

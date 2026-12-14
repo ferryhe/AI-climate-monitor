@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse monthly climate risk research, reports and event dates by publisher location.">
+  <title>AI Climate Monitor</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="globe.css">
+  <link rel="stylesheet" href="site.css">
+  <script type="module" src="app/web/index.js"></script>
+</head>
+<body>
+  <a href="#results" class="skip">Skip to results</a>
+  <header><div class="shell bar">
+    <a class="brand" href="./"><svg viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="19" fill="#106c59"/><circle cx="24" cy="14" r="5.5" fill="#dcf38a"/>
+      <path d="M5 24Q12 18 20 23T35 22M8 29Q13 25 20 29T32 28" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/></svg>AI Climate Monitor</a>
+    <nav aria-label="Main sections"></nav>
+    <a class="repo" href="https://github.com/ferryhe/AI-climate-monitor">GitHub ↗</a>
+  </div></header>
+  <main class="shell">
+    <section class="intro">
+      <div><h1>Climate risk around the world</h1><p id="subtitle">Loading the monthly archive…</p></div>
+      <dl id="metrics"></dl>
+    </section>
+    <p id="error" role="alert" hidden></p>
+    <div class="explorer">
+      <section class="panel filters">
+        <div class="head"><h2>Filters</h2><button id="reset">Reset</button></div>
+        <div class="fields">
+          <label>Report month<select id="month"></select></label>
+          <label>Search<input type="search" maxlength="150" id="query" placeholder="Keyword or source"></label>
+          <label>Source<select id="source"></select></label>
+          <label>Country or region<select id="country"></select></label>
+        </div>
+        <div class="rank"><h3>By publisher location</h3><div id="locations"></div></div>
+      </section>
+      <section class="panel coverage">
+        <div class="head"><h2>Global coverage</h2><span id="map-count"></span></div>
+        <div class="map-stage">
+          <svg id="globe" role="img" aria-label="Publisher locations. Drag or use arrow keys to rotate." tabindex="0"></svg>
+          <div class="map-controls">
+            <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" id="reset-globe" aria-label="Reset globe view">↻</button>
+          </div>
+          <div id="map-tooltip" class="map-tooltip" hidden></div>
+          <p class="map-error" hidden>Globe unavailable. Use the location filter to explore the records.</p>
+        </div>
+        <div class="legend"><span>Matches</span><i></i>0<i></i>1<i></i>2–4<i></i>5+<span>Drag to rotate · Click to filter</span></div>
+      </section>
+      <aside>
+        <section class="panel report">
+          <div class="cover" aria-hidden="true"><svg viewBox="0 0 110 142" fill="none">
+            <circle cx="78" cy="48" r="19" fill="#ddf393"/>
+            <path d="M0 91L45 46L92 96L110 76V142H0Z" fill="#5dbaa0"/>
+            <path d="M0 73L35 102L88 66L110 87V142H0Z" fill="#288577"/>
+            <path d="M0 96Q25 79 57 105T110 98V142H0Z" fill="#124e50"/>
+            <path d="M0 110Q25 93 57 116T110 110M0 117Q23 100 57 123T110 117M0 124Q23 107 57 130T110 124" stroke="#8cc9b2"/>
+          </svg></div>
+          <div><h3>Monthly report</h3><h2 id="edition"></h2><span id="sample"></span></div>
+          <a id="download"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 1V13M5 8L10 13L15 8M2 13V18H18V13"/></svg>Download PDF</a>
+        </section>
+        <section class="panel matching"><div class="head"><h2>Matching sources</h2><span id="matched"></span></div>
+          <div id="publishers"></div><a id="directory" href="#sources">Source directory →</a>
+        </section>
+      </aside>
+    </div>
+    <section id="results" tabindex="-1">
+      <div class="results-head"><h2 id="heading"></h2><span id="count" aria-live="polite"></span></div>
+      <div id="rows"></div>
+      <div id="pages"></div>
+    </section>
+    <footer>AI Climate Monitor <span>Map data © Natural Earth · Globe adapted from <a href="https://github.com/ferryhe/AI-Actuarial-CaseStudy">Actuarial AI Monitor</a></span></footer>
+  </main>
+</body>
+</html>
