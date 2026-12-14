@@ -23,12 +23,13 @@ The initial January and March 2025 editions are historical demonstrations. Each 
 ## Set up local PostgreSQL
 
 ```powershell
-docker compose up -d --wait db
 npm run monitor -- migrate
 npm run monitor -- backup
 ```
 
 The dedicated PostgreSQL 16 container uses a local data directory and exposes no host port. Stop it with `docker compose stop db`. Keep `../local-information/postgres-password` private. Backups are custom-format pg_dump files under `../local-information/backups`. Copy them to a separate protected backup location. Use pg_restore against a clean database to rehearse recovery. Back up original PDFs and review decisions separately.
+
+With Docker Desktop running, both migrate and import-batch start the project service and wait for its final TCP listener inside the container. The importer connects to the postgres maintenance database, creates climate_monitor only if missing, then verifies the target with a SQL query before migration. If a first run previously stopped with a missing database, rerun the same command. Keep the existing data directory and password file in place. Native installations skip this automatic setup.
 
 For an existing PostgreSQL installation, use a dedicated database with psql and pg_dump on PATH. Set `$env:CLIMATE_PSQL='1'` and use normal libpq environment or service settings. Run the migration in that database. CI runs `npm run test:postgres` on a disposable database named climate_ci. That test refuses an existing climate schema.
 

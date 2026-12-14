@@ -14,7 +14,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d climate_ci"
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d climate_ci"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       PGHOST: 127.0.0.1
@@ -34,3 +34,14 @@ jobs:
       - run: npm test
       - run: npm run test:browser
       - run: npm run setup && npm run test:postgres
+      - name: Recover missing project database and preserve it on retry
+        env:
+          CLIMATE_PSQL: "0"
+          COMPOSE_PROJECT_NAME: monitor-startup-ci
+          COMPOSE_FILE: compose.yaml:tests/compose-startup.yaml
+        run: |
+          npm run monitor -- migrate
+          docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U monitor -d climate_monitor -c 'CREATE TABLE startup_sentinel (id integer);'
+          npm run monitor -- migrate
+          docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U monitor -d climate_monitor -c 'SELECT * FROM startup_sentinel, climate.private_dates LIMIT 0;'
+          npm run monitor -- backup

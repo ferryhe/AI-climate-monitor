@@ -1,0 +1,10 @@
+# Exercise an initialized cluster with only the maintenance database.
+# Never use a developer's data directory for this test.
+services:
+  db:
+    environment:
+      POSTGRES_DB: postgres
+    volumes:
+      - startup_data:/var/lib/postgresql/data
+volumes:
+  startup_data:

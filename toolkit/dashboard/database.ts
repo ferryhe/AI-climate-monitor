@@ -1,7 +1,6 @@
-import {execFileSync} from "node:child_process";
 import {join} from "node:path";
-import {backup,jsonb,migrate,sql} from "../storage/index.ts";
-import {checkout,digest,save} from "../workspace.ts";
+import {backup,jsonb,migrate,sql,startLocalDatabase} from "../storage/index.ts";
+import {digest,save} from "../workspace.ts";
 import type {Draft} from "../pdf/model.ts";
 import {loadBatch} from "./data.ts";
 
@@ -48,14 +47,7 @@ export function importHistory(drafts:Draft[],groups:History[]) {
 
 export function importBatch(folder:string) {
   const {data,drafts}=loadBatch(folder);
-  if(process.env.CLIMATE_PSQL!=="1") {
-    const docker=(args:string[])=>execFileSync("docker",args,{cwd:checkout,windowsHide:true,encoding:"utf8",timeout:240000});
-    // Do not send confidential drafts to a remote Docker context.
-    const endpoint=process.env.DOCKER_HOST || docker(["context","inspect","--format","{{.Endpoints.docker.Host}}"]).trim();
-    if(!/^(npipe|unix):\/\//.test(endpoint)) throw Error("Select a local Docker context first");
-    docker(["version","--format","{{.Server.Version}}"]);
-    docker(["compose","up","-d","--wait","db"]);
-  }
+  startLocalDatabase();
   migrate();
   const result=importHistory(drafts,data.events);
   const receipt={...result,backup:backup(),verifiedAt:new Date().toISOString()};

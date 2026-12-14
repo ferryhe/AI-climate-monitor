@@ -6,7 +6,7 @@ import {convert,archive} from "./pdf/index.ts";
 import {resolveDraft,type Decision} from "./pdf/resolve.ts";
 import type {Draft} from "./pdf/model.ts";
 import {brief} from "./insight/index.ts";
-import {backup,migrate} from "./storage/index.ts";
+import {backup,migrate,startLocalDatabase} from "./storage/index.ts";
 import {stage} from "./release/index.ts";
 import {local,prepare,read,save,format} from "./workspace.ts";
 import {importBatch} from "./dashboard/database.ts";
@@ -18,7 +18,7 @@ function arg(n:number) {
   return args[n];
 }
 const tasks:Record<string,()=>unknown>={
-  migrate,
+  migrate:()=>{startLocalDatabase();migrate();},
   backup,
   registry:()=>args.length ? register(read(arg(0))) : registry(),
   pdf:()=>{convert(arg(0),arg(1));},
