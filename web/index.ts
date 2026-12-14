@@ -79,7 +79,7 @@ function draw() {
   const byCountry = counts(coverage, "country");
   const publishers = counts(hits, "id");
   const metrics = [["Sources", counts(all,"id").size],["Locations", counts(all,"country").size],
-    [{updates:"Updates",summary:"Findings",events:"Events",insight:"Selections",sources:"Editions"}[view],
+    [{updates:"Updates",summary:"Findings",events:"Dates",insight:"Selections",sources:"Editions"}[view],
       view === "sources" ? catalog.months.length : all.length]] as const;
   $("#metrics").replaceChildren(...metrics.map(([label,n]) => {
     const div = el("div");
@@ -160,7 +160,7 @@ async function load() {
 function route() {
   const key = location.hash.slice(1);
   if (key === "results") return;
-  view = Object.hasOwn(titles,key) ? key as View : "updates";
+  view = Object.hasOwn(titles,key) ? key as View : key==="dates" ? "events" : "updates";
   filter();
 }
 async function start() {

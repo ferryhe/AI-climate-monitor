@@ -1,32 +1,32 @@
-.coverage { background: #1b3442; border-color: #294653; color: #f1f8f8; overflow: hidden; }
-.coverage-header { background: #203a48; border-color: #365360; }
-.coverage-header p { margin: .08rem 0 0; font-size: .76rem; color: #b1c8d0; }
-.map-stage { position: relative; height: clamp(340px, 36vw, 510px); background: radial-gradient(ellipse at 49% 48%, #264958 0%, #1c3746 55%, #19313e 100%); overflow: hidden; }
+.coverage { background: #fff; border-color: #d8e4e5; color: #19333b; overflow: hidden; }
+.coverage-header { background: #fff; border-color: #d8e4e5; }
+.coverage-header p { margin: .08rem 0 0; font-size: .76rem; color: #526b73; }
+.map-stage { position: relative; height: clamp(340px, 36vw, 510px); background: radial-gradient(ellipse at 49% 48%, #e4f4f5 0%, #f0f8f9 55%, #fcfefe 100%); overflow: hidden; }
 #globe { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 #globe:focus-visible { outline-offset: -3px; }
 #globe.is-dragging, #globe.is-dragging [data-country] { cursor: grabbing; }
-.globe-orbit { fill: none; stroke: #7796a0; stroke-width: .7; opacity: .38; }
+.globe-orbit { fill: none; stroke: #719ca1; stroke-width: .7; opacity: .38; }
 .outer-orbit { stroke-dasharray: 1 4; }
-.globe-ocean { stroke: #7898a3; stroke-width: .85; }
-.globe-grid { fill: none; stroke: #7998a5; stroke-width: .36; opacity: .45; }
-.land { cursor: pointer; stroke: #8faeb0; stroke-width: .56; stroke-linejoin: round; }
-.land-0 { fill: var(--land-0); stroke: #769199; }
+.globe-ocean { stroke: #86b8c7; stroke-width: .85; }
+.globe-grid { fill: none; stroke: #7bacba; stroke-width: .36; opacity: .45; }
+.land { cursor: pointer; stroke: #709b9a; stroke-width: .56; stroke-linejoin: round; }
+.land-0 { fill: var(--land-0); stroke: #9cbab5; }
 .land-1 { fill: var(--land-1); }
 .land-2 { fill: var(--land-2); }
 .land-3 { fill: var(--land-3); }
-.land.hovered-land { stroke: #cde8e4; stroke-width: 1; }
-.land.selected-land { stroke: #effff9; stroke-width: 1.25; }
+.land.hovered-land { stroke: #076552; stroke-width: 1; }
+.land.selected-land { stroke: #044f45; stroke-width: 1.25; }
 .country-marker, .country-tag { cursor: pointer; }
 .marker-hit { fill: transparent; }
-.marker-dot { fill: #d9faeb; stroke: #235848; stroke-width: 1; }
-.selected-marker .marker-hit { fill: #d9faeb59; }
+.marker-dot { fill: #ffffff; stroke: #235848; stroke-width: 1; }
+.selected-marker .marker-hit { fill: #ffffff59; }
 .selected-marker .marker-dot { stroke: #12382f; stroke-width: 1.25; }
-.country-tag rect { fill: #1b3944; stroke: #7cabaa; stroke-width: .8; }
-.country-tag text { fill: #f0fbfb; font-size: 11px; font-weight: 680; }
-.country-tag .tag-count { fill: #b4eacb; }
-.selected-tag rect { fill: #195547; stroke: #bde9d3; }
+.country-tag rect { fill: #ffffff; stroke: #91bfb4; stroke-width: .8; }
+.country-tag text { fill: #143d45; font-size: 11px; font-weight: 680; }
+.country-tag .tag-count { fill: #006852; }
+.selected-tag rect { fill: #d6f5da; stroke: #106852; }
 .map-controls { position: absolute; z-index: 1; top: 13px; right: 13px; display: grid; gap: 4px; }
-.map-controls button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 7px; background: #284855; border: 1px solid #50707d; color: #f3fafa; font-size: 1.12rem; line-height: 1; }
-.map-controls button:hover:not(:disabled) { background: #366373; }
+.map-controls button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 7px; background: #fff; border: 1px solid #bed6d7; color: #135945; font-size: 1.12rem; line-height: 1; }
+.map-controls button:hover:not(:disabled) { background: #106852; }
 .map-tooltip { position: absolute; z-index: 2; pointer-events: none; white-space: nowrap; background: #152d39; border: 1px solid #87afad; color: #fff; border-radius: 6px; padding: .38rem .55rem; font-size: .76rem; }
-.map-error { padding: 1rem; margin: 0; color: #dcebed; }
+.map-error { padding: 1rem; margin: 0; color: #344e5a; }

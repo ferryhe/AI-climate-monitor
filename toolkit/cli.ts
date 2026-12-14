@@ -9,6 +9,8 @@ import {brief} from "./insight/index.ts";
 import {backup,migrate} from "./storage/index.ts";
 import {stage} from "./release/index.ts";
 import {local,prepare,read,save,format} from "./workspace.ts";
+import {importBatch} from "./dashboard/database.ts";
+import {dashboard} from "./dashboard/index.ts";
 
 const [task,...args]=process.argv.slice(2);
 function arg(n:number) {
@@ -21,6 +23,8 @@ const tasks:Record<string,()=>unknown>={
   registry:()=>args.length ? register(read(arg(0))) : registry(),
   pdf:()=>{convert(arg(0),arg(1));},
   archive:()=>archive(arg(0)),
+  "import-batch":()=>importBatch(arg(0)),
+  dashboard:()=>dashboard(arg(0)),
   intake:()=>saveIntake(read(arg(0)) as Draft),
   resolve:()=>{
     const edition=resolveDraft(read(arg(0)) as Draft,read(arg(1)) as Decision,registry());

@@ -49,4 +49,16 @@ CREATE OR REPLACE VIEW climate.intake_sources AS
   SELECT b.digest, b.document_sha256, b.month, s.section, row_data->>'ref' AS source_ref, row_data AS evidence
   FROM climate.intake b CROSS JOIN (VALUES ('coverage'),('publishers')) s(section)
   CROSS JOIN LATERAL jsonb_array_elements(b.draft->'sources'->s.section) AS data(row_data);
+CREATE TABLE IF NOT EXISTS climate.private_batches (
+  revision text PRIMARY KEY,
+  digests jsonb NOT NULL,
+  calendar jsonb NOT NULL,
+  imported_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE OR REPLACE VIEW climate.private_dates AS
+  SELECT b.revision, g->>'id' AS event_id, c.evidence, g->'versions' AS history
+  FROM climate.private_batches b
+  CROSS JOIN LATERAL jsonb_array_elements(b.calendar) AS entries(g)
+  JOIN climate.candidates c ON b.digests ? c.digest AND c.section='events'
+    AND c.document_sha256=g->>'issue' AND c.candidate_ref=g->>'ref';
 COMMIT;

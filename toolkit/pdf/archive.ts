@@ -70,6 +70,13 @@ export function archive(input:string) {
   }
   const html=catalogue(base,entries);
   const index=join(base,"archive-"+digest(html).slice(0,12)+".html");
+  const results=entries.map(({file,dir,validation},i)=>({
+    original:basename(file),draft:join(dir,"draft.json"),received:list[i].received,
+    ...validation
+  }));
+  const manifest=join(base,"batch-"+digest(format(results)).slice(0,12)+".json");
+  keep(manifest,format({results}));
+  console.log("Private intake manifest",manifest);
   keep(index,html);
   return index;
 }

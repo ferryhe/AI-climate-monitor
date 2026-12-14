@@ -1,6 +1,6 @@
 import type { Edition, Source } from "../../contracts/index.ts";
 import {country, type Row} from "../shared/index.ts";
-export const titles = {updates: "Updates", summary: "Executive Summary", events: "Events", insight: "AI Insight", sources: "Sources"};
+export const titles = {updates: "Updates", summary: "Executive Summary", events: "Dates", insight: "AI Insight", sources: "Sources"};
 export type View = keyof typeof titles;
 
 export function rowsFor(view: View, edition: Edition, sources: Source[]): Row[] {

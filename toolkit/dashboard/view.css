@@ -1,0 +1,29 @@
+.reading .coverage,.reading .matching,.reading .rank,.reading .fields label:nth-child(n+3){display:none}
+.reading .explorer{grid-template-columns:1fr 380px}
+.reading .fields{grid-template-columns:1fr 1fr}
+.reading .report{grid-template-columns:50px 1fr;gap:10px;padding:12px 18px;height:100%}
+.reading .report h2{font-size:18px}
+.reading aside{grid-column:auto;display:block}
+.reading .overview{background:linear-gradient(95deg,#eaf7f3,white);border-top:2px solid #b4d9cd}
+.reading .overview h3{font-size:23px}
+.reading article{grid-template-columns:13% 1fr 15%;line-height:1.65}
+.reading article p{font-size:16px;color:#29474e;white-space:pre-line}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px;margin:18px 0 6px}
+.facts>div{border-left:2px solid #7fc5af;padding:0 10px;line-height:1.35}
+.facts strong{font-size:24px;color:#106852}
+.facts small{font-size:13px}
+article h3{font-size:18px;line-height:1.36;letter-spacing:-.014em}
+.publisher a{display:block;margin-top:8px}
+.publisher button{margin-top:0}
+.publisher button[aria-pressed=true]{background:var(--soft)}
+.badge{color:var(--accent);letter-spacing:.06em;font-size:11px}
+details{margin-top:10px;font-size:14px}
+summary{cursor:pointer;color:var(--accent);font-weight:620}
+.version{margin-top:12px;padding:10px 15px;border-left:3px solid #8bceb7;background:#f3f9f8}
+.version strong{display:block;margin-top:4px}
+.withdrawn{background:#fffaf0}
+.repo{color:var(--accent)}
+#publishers button{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px}
+#publishers small{margin:0;white-space:nowrap}
+@media(max-width:930px){.reading .explorer{grid-template-columns:1fr 280px}.reading .fields{grid-template-columns:1fr}.reading .report{height:auto}}
+@media(max-width:720px){.reading .explorer,.reading article{grid-template-columns:1fr}.reading .fields{grid-template-columns:1fr 1fr}.repo{font-size:12px}.publisher a{margin:0}.reading .report{grid-template-columns:1fr 1fr}.reading .cover{display:none}.reading #download{grid-column:auto}.meta .badge{display:block;margin:4px 0 0}.bar{column-gap:5px}}

@@ -1,5 +1,5 @@
 import { country } from "../shared/index.js";
-export const titles = { updates: "Updates", summary: "Executive Summary", events: "Events", insight: "AI Insight", sources: "Sources" };
+export const titles = { updates: "Updates", summary: "Executive Summary", events: "Dates", insight: "AI Insight", sources: "Sources" };
 export function rowsFor(view, edition, sources) {
     if (view === "sources")
         return sources.map(source => ({ source })).sort((a, b) => a.source.name.localeCompare(b.source.name));

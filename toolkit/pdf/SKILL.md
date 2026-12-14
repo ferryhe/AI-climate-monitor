@@ -24,4 +24,6 @@ Confirm the page count, original hash, evidence lines, annotations and output ch
 
 ## Hand off
 
+For the private dashboard, prepare dashboard.json beside the batch manifest as described in OPERATIONS.md. Compare each summary's metric tiles with the PDF columns. Use the organization's location for Updates and the host organization's location for Dates. Keep unclassified locations visible. Review changed titles and corrected dates across editions, linking occurrences by document digest and row reference. Keep distinct registration, comment and meeting dates separate. Run the dashboard command and reconcile the total number of rows across all date histories with the original calendar counts. Verify the edition filter restores the original wording. Use import-batch for transactional PostgreSQL intake when available.
+
 Report version evidence, counts per edition, uncertainty and the local index. Store reviewed private drafts with `npm run monitor -- intake <draft.json>` when PostgreSQL is available. Keep restricted drafts local. Only separately cleared inputs can proceed to publisher registration and the decision or structured JSON flow described in OPERATIONS.md. Never remove restriction flags to pass resolution. Do not publish.

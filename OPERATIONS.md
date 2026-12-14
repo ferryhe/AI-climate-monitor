@@ -87,6 +87,29 @@ npm run monitor -- archive ../local-information/review/batch/selection.json
 
 The command checks documents sequentially and returns a versioned HTML index after all checks pass. A duplicate file hash, inconsistent count, missing section or unassigned annotation stops the batch. Previous conversions are preserved. Scanned, rotated and unfamiliar layouts need manual review. A passed structural check does not establish accurate interpretation of each claim or permission to publish.
 
+### Local globe and cross-report calendar
+
+Order the manifest from oldest to newest, or include an ISO timestamp in each received field. The archive command prints a private batch manifest path. In the same review folder, create dashboard.json with that manifest filename. An older conversion-audit.json file can be used by omitting audit.
+
+```json
+{
+  "audit":"batch-123456789abc.json",
+  "locations":{"Example Council":{"name":"Council","country":"CA"}},
+  "reviewed":[]
+}
+```
+
+Location keys are exact publisher or host labels. Give aliases a shared name and ISO country. Locations refer to the source organization. Global or unresolved labels default to ZZ. Keep all assignment and review files private.
+
+Repeated dates with matching normalized title, source, date label, day range and category are grouped automatically. To combine renamed or corrected events, add objects to reviewed with a reason and a refs array of `<PDF SHA-256>/<calendar reference>` strings. Check each against the original. Do not merge different deadlines, consultations or meetings just because a date matches. A report can contribute at most one row to a group. All reports shows the latest wording and expandable history. A specific report shows its own version.
+
+```powershell
+npm.cmd run monitor -- dashboard ../local-information/review/batch
+npm.cmd run monitor -- import-batch ../local-information/review/batch
+```
+
+The first command writes the private offline Climate-Monitor.html at workspace level and a versioned calendar with full histories in the review folder. It runs independently of the database. The second command needs a running local Docker engine or the dedicated native database setup above. It starts the local Compose database, migrates the schema, stores the exact drafts and date groups in a transaction, reconciles counts and writes a backup and receipt. Repeating a batch reuses the same revision. Filter climate.private_dates by the revision in the receipt. The original calendar entries and complete summary sections remain in climate.candidates. These commands never update the public site.
+
 ### Private intake and separate release decisions
 
 Use the printed draft path for local intake.

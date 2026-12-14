@@ -6,6 +6,8 @@ import {dateFields} from "../toolkit/events/table.ts";
 import {articles,printedAddresses} from "../toolkit/updates/records.ts";
 import {coverage} from "../toolkit/registry/coverage.ts";
 import {publicationIndex} from "../toolkit/registry/report.ts";
+import {deduplicate} from "../toolkit/events/deduplicate.ts";
+import {executive} from "../toolkit/summary/complete.ts";
 import type {Layout,Line} from "../toolkit/pdf/layout.ts";
 
 function line(p:number,x:number,y:number,t:string,h=10):Line {
@@ -36,6 +38,33 @@ function sample() {
     line(5,50,385,"Appendix B",16),line(5,50,405,"Additional material")
   ]);
 }
+
+test("Repeated calendar items retain history and separate deadlines from meetings",()=>{
+  const a={issue:"first",ref:"e1",source:"Example",title:"Annual meeting",dateLabel:"7 Mar 2027",category:"EVENT"};
+  const b={...a,issue:"second",title:"Annual   meeting"};
+  const c={...b,ref:"e2",category:"DEADLINE"};
+  const d={...b,issue:"third",dateLabel:"9 Mar 2027",title:"Revised annual meeting"};
+  const decisions=[{reason:"Corrected by the organizer",refs:["first/e1","third/e1"]}];
+  assert.equal(deduplicate([a,b,c,d]).length,3);
+  const combined=deduplicate([a,b,c,d],decisions);
+  assert.equal(combined.length,2);
+  assert.equal(combined[0].versions.length,3);
+  assert.equal(combined[0].latest.dateLabel,"9 Mar 2027");
+  assert.throws(()=>deduplicate([a,b,c],decisions),/Unknown/);
+  assert.throws(()=>deduplicate([b,c],[{refs:["second/e1","second/e2"],reason:"Bad merge"}]),/same-issue/);
+});
+
+test("Summary tiles read down each column and a wrapped development keeps its full title",()=>{
+  const doc=layout([line(3,50,50,"Executive Summary",16),line(3,50,74,"Introduction"),
+    line(3,50,115,"50",24),line(3,180,115,"7",24),line(3,50,150,"Organizations"),line(3,180,150,"New"),
+    line(3,50,165,"monitored"),line(3,180,165,"papers"),line(3,50,200,"Top Developments"),
+    line(3,80,220,"Title",11),line(3,55,222,"1"),line(3,80,235,"continues",11),line(3,80,255,"Body",9)]);
+  const parts=executive(doc.lines,doc);
+  assert.equal(parts[0].text,"Introduction");
+  assert.deepEqual(parts[0].metrics.map(m=>m.label),["Organizations monitored","New papers"]);
+  assert.equal(parts.at(-1)?.title,"Title continues");
+  assert.equal(parts.at(-1)?.text,"Body");
+});
 
 test("Four parts preserve evidence, repeated headers, a split row and later narrative",()=>{
   const r=report(sample(),"2027-05");

@@ -42,7 +42,8 @@ export function reader(report:Report,pdf:string) {
     ["Updates","updates",updates.map(u=>block(u,u.ref+" · "+u.publisherHint+" · "+u.labels,u.title,u.text,
       u.printedAddresses.length?u.citation+" | Printed only · "+u.printedAddresses.join(" · "):u.citation))],
     ["Dates","dates",events.map(e=>block(e,e.ref+" · "+e.category+" · "+e.dateLabel,e.title,e.text,e.publisherHint))],
-    ["Executive summary","executive-summary",summary.map(s=>block(s,s.ref,s.title,s.text))],
+    ["Executive summary","executive-summary",summary.map(s=>block(s,s.ref,s.title,s.text,
+      s.metrics.map(m=>m.value+" · "+m.label).join(" | ")))],
     ["Supplementary notes","",supplemental.map(r=>block(r,r.publisherHint,r.heading,r.text.slice(r.heading.length).trim()))]
   ] as const;
   return page(title(common.edition),`<p>${esc(common.month)} &nbsp; · &nbsp; ${common.pages} pages &nbsp; · &nbsp;
