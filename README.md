@@ -2,6 +2,12 @@
 
 A lightweight climate research monitor for actuaries. Read monthly updates, executive summaries and events by publisher location. Use AI Insight to identify dates to watch and reports to read. The site runs as static files, with no API or database connection in the browser.
 
+**Start here** — [Operating guide](OPERATIONS.md) · [Public data example](docs/data/months/2025-03.json) · [Shared TypeScript contract](contracts/index.ts)
+
+With Node.js 24, run `npm ci` and `npm run preview` to view the [local site](http://127.0.0.1:8766/). Run `npm run setup` before using the local editorial workflow. The initial site contains two sample months based on public sources.
+
+![Climate explorer with publisher filters and a monthly report](design/preview.png)
+
 ## Workspace design
 
 Only the **AI-climate-monitor** subdirectory is a checkout of [ferryhe/AI-climate-monitor](https://github.com/ferryhe/AI-climate-monitor). Keep the parent directory outside Git. Work from the checkout when running commands.
@@ -37,3 +43,5 @@ Only the **AI-climate-monitor** subdirectory is a checkout of [ferryhe/AI-climat
 - [AI Actuarial Info Search](https://github.com/ferryhe/AI_actuarial_inforsearch) informs the independently callable tasks and structured inputs.
 
 Monthly scheduling, pending checks, source snapshots, change detection and daily publication of Updates and Dates are extension points. No crawler, scheduler or live publishing job is enabled.
+
+The globe adapts the TypeScript projection and presentation from [Actuarial AI Monitor](https://github.com/ferryhe/AI-Actuarial-CaseStudy/tree/35fdad7de10e639b8147c52988b7512870d576b7). Boundaries are derived from [Natural Earth](https://www.naturalearthdata.com/). The bundled D3 modules retain their [licenses](docs/vendor/).

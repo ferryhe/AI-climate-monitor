@@ -1,0 +1,115 @@
+{
+  "month": "2025-03",
+  "sample": true,
+  "reportUrl": "reports/2025-03.pdf",
+  "items": [
+    {
+      "kind": "updates",
+      "id": "global",
+      "sourceId": "wmo",
+      "date": "2025-03-19",
+      "title": "Ocean heat and sea levels reach new highs",
+      "text": "The WMO annual assessment places 2024 at the top of its 175-year temperature record. Ocean heat and rising seas put long-term coastal exposure in focus.",
+      "url": "https://wmo.int/publication-series/state-of-global-climate/state-of-global-climate-2024"
+    },
+    {
+      "kind": "updates",
+      "id": "noaa-feb",
+      "sourceId": "noaa",
+      "date": "2025-03-12",
+      "title": "NOAA ranks February third warmest on record",
+      "text": "Global surface temperature was 1.26°C above the twentieth-century February average. The comparison period matters when combining climate indicators.",
+      "url": "https://www.ncei.noaa.gov/news/global-climate-202502"
+    },
+    {
+      "kind": "updates",
+      "id": "ice",
+      "sourceId": "ecmwf",
+      "date": "2025-03-06",
+      "title": "Global sea ice falls to a February low",
+      "text": "Copernicus recorded the smallest combined sea ice extent for February in its series. Track the Arctic and Antarctic components separately when assessing regional exposure.",
+      "url": "https://climate.copernicus.eu/february-2025-record-low-global-sea-ice-cover"
+    },
+    {
+      "kind": "summary",
+      "id": "coast",
+      "sourceId": "wmo",
+      "date": "2025-03-19",
+      "title": "Revisit coastal assumptions over the liability horizon",
+      "text": "The annual climate assessment highlights continuing ocean warming and sea level rise. For coastal property, compare the sea level baseline in the flood model with the years the policy will cover.",
+      "url": "https://wmo.int/publication-series/state-of-global-climate/state-of-global-climate-2024",
+      "section": "overview"
+    },
+    {
+      "kind": "summary",
+      "id": "baseline",
+      "sourceId": "noaa",
+      "date": "2025-03-12",
+      "title": "Keep the reference period with each indicator",
+      "text": "NOAA reports February temperature against a twentieth-century average. Preserve that baseline when comparing observations with scenario inputs.",
+      "url": "https://www.ncei.noaa.gov/news/global-climate-202502",
+      "section": "Most significant developments"
+    },
+    {
+      "kind": "summary",
+      "id": "regions",
+      "sourceId": "ecmwf",
+      "date": "2025-03-06",
+      "title": "Separate global signals from local exposure",
+      "text": "A global sea ice minimum conceals regional differences. Look at local hazard and portfolio data before revising any regional loss assumption.",
+      "url": "https://climate.copernicus.eu/february-2025-record-low-global-sea-ice-cover",
+      "section": "Most significant developments"
+    },
+    {
+      "kind": "events",
+      "id": "warning-day",
+      "sourceId": "wmo",
+      "date": "2025-03-23",
+      "title": "World Meteorological Day",
+      "text": "The 2025 observance focused on gaps in early warnings. Check which exposed communities receive actionable alerts.",
+      "url": "https://wmo.int/site/world-meteorological-day-2025/statements/united-nations-secretary-generals-message-world-meteorological-day-2025",
+      "category": "EVENT"
+    },
+    {
+      "kind": "events",
+      "id": "geneva",
+      "sourceId": "undrr",
+      "date": "2025-06-02",
+      "title": "Global Platform for Disaster Risk Reduction",
+      "text": "The Geneva meeting brought together governments and practitioners to discuss disaster prevention and resilience.",
+      "url": "https://www.undrr.org/event/eighth-session-global-platform-disaster-risk-reduction-gp2025",
+      "endDate": "2025-06-06",
+      "category": "CONFERENCE"
+    },
+    {
+      "kind": "events",
+      "id": "cop30",
+      "sourceId": "unfccc",
+      "date": "2025-11-10",
+      "title": "UN Climate Change Conference · COP30",
+      "text": "The Belém conference was scheduled for 10–21 November. Compare the published decisions with the assumptions used in transition scenarios.",
+      "url": "https://unfccc.int/cop30/about-cop30",
+      "endDate": "2025-11-21",
+      "category": "CONFERENCE"
+    }
+  ],
+  "insight": [
+    {
+      "target": "warning-day",
+      "reason": "Check whether warning systems reach the communities represented in the portfolio."
+    },
+    {
+      "target": "geneva",
+      "reason": "Look for measures that could change the vulnerability assumptions in catastrophe models."
+    },
+    {
+      "target": "global",
+      "reason": "Start with the annual ocean indicators when assessing the time horizon of coastal flood studies."
+    },
+    {
+      "target": "noaa-feb",
+      "reason": "Use the stated temperature baseline to reconcile monthly observations across data providers."
+    }
+  ],
+  "introduction": "Compare the latest ocean and ice observations with local exposure, then check who receives early warnings."
+}
