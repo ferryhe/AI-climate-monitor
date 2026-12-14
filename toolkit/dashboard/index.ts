@@ -20,8 +20,9 @@ export function render(data:Dashboard & {briefings?:Briefing[];links?:Record<str
   const script=`${inline("web/globe/engine.ts")}
 ${inline("web/events/filters.ts")}
 ${inline("web/summary/sections.ts")}
+${inline("web/shared/disclosures.ts")}
 ${inline("toolkit/dashboard/view.ts")}
-showArchive(JSON.parse(document.querySelector("#dataset").textContent),mountGlobe,parseCountries(${geo}),calendarFilters,summarySections);`;
+showArchive(JSON.parse(document.querySelector("#dataset").textContent),mountGlobe,parseCountries(${geo}),calendarFilters,summarySections,recordDetails);`;
   const css=["docs/globe.css","docs/site.css","toolkit/dashboard/view.css"].map(contents).join("\n");
   return contents("docs/index.html")
     .replace(/<link rel="stylesheet"[\s\S]*?<\/script>/,()=>`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">

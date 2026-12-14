@@ -3,13 +3,14 @@ import type {Original} from "./links.ts";
 import type {Briefing} from "../insight/highlights.ts";
 import type {calendarFilters} from "../../web/events/filters.ts";
 import type {summarySections} from "../../web/summary/sections.ts";
+import type {recordDetails} from "../../web/shared/disclosures.ts";
 import type {mountGlobe,parseCountries} from "../../web/globe/engine.ts";
 
 // Runs in the generated offline page. Only the map renderer and local report
 // records are passed in. No requests or browser storage are required.
 export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Record<string,Original>},
   map:typeof mountGlobe,boundaries:ReturnType<typeof parseCountries>,
-  createCalendar:typeof calendarFilters,sections:typeof summarySections) {
+  createCalendar:typeof calendarFilters,sections:typeof summarySections,details:typeof recordDetails) {
   const titles={updates:"Updates",summary:"Executive Summary",dates:"Dates",insight:"AI Insight",sources:"Sources"};
   type View=keyof typeof titles;
   type Item=Dashboard["issues"][number]["items"][number];
@@ -67,18 +68,18 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
       if(e.category)left.append(make("span",e.category,"badge"));
       if(/SUPERSEDED|EXPIRED/.test(e.dateLabel))article.className="withdrawn";
     }
+    const evidence=data.links?.[e.issue+"/"+e.ref];
     if(view==="sources")body.append(make("h3",e.title));
     else if(!summary) {
-      const evidence=data.links?.[e.issue+"/"+e.ref];
       const label=evidence?.via??"Report PDF · p. "+e.page;
       const title=a(e.title+" ↗",evidence?.url??original(e).getAttribute("href")!);
       title.target="_blank";title.rel="noopener noreferrer";title.title=label;
       const h=make("h3");h.append(title);body.append(h);
       if(label!=="Original source")body.append(make("small",label));
     }
-    if(view==="updates"&&e.text){
-      const detail=make("details","","description");
-      detail.append(make("summary","Details"),make("p",e.text));body.append(detail);
+    if(view==="updates"||view==="dates"){
+      const urls=evidence?.printed??(e.urls.length?e.urls:evidence?[evidence.url]:[]);
+      details(body,e.text,urls);
     }else if(reason||e.text)body.append(make("p",reason||e.text));
     if(e.metrics.length){
       const facts=make("div","","facts");
@@ -111,19 +112,6 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
         history.append(part);
       }
       body.append(history);
-    }
-    if(!reason&&(e.citation || e.urls.length || e.labels)){
-      const details=make("details");details.append(make("summary","Source evidence"));
-      if(e.labels)details.append(make("small",e.labels));
-      if(e.citation)details.append(make("p",e.citation));
-      for(const url of e.urls){
-        const line=make("small",url);
-        if(/^https?:\/\//i.test(url)&&URL.canParse(url)&&!new URL(url).username&&!new URL(url).password){
-          const link=a(url,url);link.target="_blank";link.rel="noopener noreferrer";line.replaceChildren(link);
-        }
-        details.append(line);
-      }
-      body.append(details);
     }
     article.append(left,body,right);
     return article;

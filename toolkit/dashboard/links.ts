@@ -3,7 +3,7 @@ import {join} from "node:path";
 import {read} from "../workspace.ts";
 import type {loadBatch} from "./data.ts";
 
-export type Original={url:string;via:string};
+export type Original={url:string;via:string;printed?:string[]};
 function valid(value:string) {
   if(!/^https?:\/\//i.test(value)||!URL.canParse(value))return false;
   const u=new URL(value);
@@ -16,8 +16,11 @@ export function originals({folder,drafts,data:{issues,events}}:ReturnType<typeof
   for(const draft of drafts)for(const i of draft.candidates){
     if(i.kind==="summary")continue;
     const url=i.urls.find(valid);
-    const printed="printedAddresses" in i?i.printedAddresses.map(x=>/^https?:\/\//i.test(x)?x:"https://"+x).find(valid):undefined;
-    if(url||printed)links[draft.sha256+"/"+i.ref]={url:url??printed!,via:url?"Original source":"Printed address"};
+    if(url)links[draft.sha256+"/"+i.ref]={url,via:"Original source"};
+    else if("printedAddresses" in i){
+      const printed=i.printedAddresses.map(x=>/^https?:\/\//i.test(x)?x:"https://"+x).filter(valid);
+      if(printed.length)links[draft.sha256+"/"+i.ref]={url:printed[0],via:"Printed address",printed};
+    }
   }
   // Explicit cross-references stay private and must resolve to cited items.
   const path=join(folder,"originals.json");

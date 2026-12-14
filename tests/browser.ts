@@ -13,6 +13,21 @@ try {
     t.on("pageerror",err=>errors.push(err.message));
     t.on("response",r=>{if(r.status()>=400) errors.push(r.url());});
     const items=t.locator("article");
+    const checkFolds=async()=>{
+      const article=items.first();
+      const description=article.locator("details.description"),evidence=article.locator("details.evidence");
+      assert.equal(await items.locator("details.description:not([open])").count(),await items.count());
+      assert.equal(await items.locator("details.evidence:not([open])").count(),await items.count());
+      await evidence.locator("summary").click();
+      const url=await article.locator("h3 a").getAttribute("href");
+      assert.equal(await evidence.locator("a").count(),1);
+      assert.equal(await evidence.locator("a").getAttribute("href"),url);
+      assert.equal(await evidence.textContent(),"Source evidence"+url);
+      assert.equal(await description.locator("p").isVisible(),false);
+      await description.locator("summary").click();
+      assert.equal(await description.locator("p").isVisible(),true);
+      assert.equal(await t.evaluate(()=>document.body.scrollWidth),width);
+    };
     const nav=async(key:string)=>{
       const selector="nav a[href='#"+key+"']";
       await t.locator(selector).click();
@@ -36,10 +51,8 @@ try {
     assert.equal(await t.locator("nav a").count(),5);
     assert.ok(await t.locator("nav a").first().evaluate(a=>parseFloat(getComputedStyle(a).fontSize))>=16);
     assert.equal(await items.count(),3);
-    assert.equal(await t.locator("article .description:not([open])").count(),3);
     assert.match(await items.first().locator("h3 a").getAttribute("href")??"",/^https:/);
-    await items.first().locator(".description summary").click();
-    assert.equal(await items.first().locator("p").isVisible(),true);
+    await checkFolds();
     await t.selectOption("#source","wmo");
     await nav("summary");
     assert.match(await items.innerText(),/coastal assumptions/);
@@ -54,6 +67,7 @@ try {
     assert.equal(await t.inputValue("#period"),"upcoming");
     assert.equal(await items.count(),2);
     assert.match(await items.first().innerText(),/Global Platform/);
+    await checkFolds();
     await t.selectOption("#period","past");
     assert.equal(await items.count(),1);
     await t.selectOption("#event-type","CONFERENCE");
@@ -70,6 +84,7 @@ try {
     await t.click("#reset");
     await nav("insight");
     assert.equal(await items.count(),4);
+    assert.equal(await items.locator("details").count(),0);
     assert.equal(await t.locator(".section-label").count(),2);
     await t.selectOption("#month","2025-01");
     await t.waitForSelector("#download[href='reports/2025-01.pdf']");

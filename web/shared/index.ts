@@ -1,4 +1,5 @@
 import type { Item, Source } from "../../contracts/index.ts";
+import {recordDetails} from "./disclosures.ts";
 export const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = "") {
   const node = document.createElement(tag);
@@ -32,10 +33,8 @@ export function card(row: Row, label: string) {
   original.rel = "noopener noreferrer";
   heading.append(original);
   body.append(heading);
-  if (item?.kind==="updates" && !reason) {
-    const details=el("details","","description");
-    details.append(el("summary","Details"),el("p",item.text));
-    body.append(details);
+  if ((item?.kind==="updates" || item?.kind==="events") && !reason) {
+    recordDetails(body,item.text,[item.url]);
   } else if (item) body.append(el("p", reason ?? item.text));
   const publisher = el("div", "", "publisher");
   publisher.append(link(item ? source.name : "Visit source ↗", source.url));

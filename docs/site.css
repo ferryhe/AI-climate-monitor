@@ -78,7 +78,8 @@ small,.meta span,.publisher span{display:block;color:var(--muted);font-size:12px
 article{display:grid;grid-template-columns:16% 1fr 21%;gap:3%;padding:22px 24px;overflow-wrap:anywhere}
 article+article{border-top:1px solid var(--line)}
 summary{cursor:pointer;color:var(--accent);font-weight:630}
-.description{margin-top:8px;font-size:14px}
+.description,.evidence{margin-top:8px;font-size:14px}
+.evidence a{display:block;margin-top:5px;overflow-wrap:anywhere}
 .description[open]>summary{margin-bottom:6px}
 .chapter,.development{border-top:1px solid var(--line);overflow-wrap:anywhere}
 .chapter:first-child{border-top:0}
