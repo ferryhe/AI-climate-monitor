@@ -105,7 +105,9 @@ export function showArchive(data, map, boundaries, createCalendar, sections, det
             if (label !== "Original source")
                 body.append(make("small", label));
         }
-        if (view === "updates" || view === "dates") {
+        if (view === "sources")
+            details(body, e.text, []);
+        else if (view === "updates" || view === "dates") {
             const urls = evidence?.printed ?? (e.urls.length ? e.urls : evidence ? [evidence.url] : []);
             details(body, e.text, urls);
         }

@@ -17,18 +17,19 @@ export function render(data:Dashboard & {briefings?:Briefing[];links?:Record<str
   const geo=contents("docs/data/country-boundaries.json");
   const vendor=["array","geo"].map(name=>`<script>${contents("docs/vendor/d3-"+name+".v3.min.js")}</script>`).join("\n");
   const payload=JSON.stringify(data).replaceAll("<","\\u003c");
-  const script=`${inline("web/globe/engine.ts")}
+  const script=`${inline("web/theme.ts")}
+${inline("web/globe/engine.ts")}
 ${inline("web/events/filters.ts")}
 ${inline("web/summary/sections.ts")}
 ${inline("web/shared/disclosures.ts")}
 ${inline("web/archive/view.ts")}
 showArchive(JSON.parse(document.querySelector("#dataset").textContent),mountGlobe,parseCountries(${geo}),calendarFilters,summarySections,recordDetails);`;
-  const css=["docs/globe.css","docs/site.css","docs/archive.css"].map(contents).join("\n");
+  const css=["docs/globe.css","docs/site.css","docs/archive.css","docs/theme.css"].map(contents).join("\n");
   return contents("docs/index.html")
     .replace(/<link rel="stylesheet"[\s\S]*?<\/script>/,()=>`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <style>${css}</style>`)
     .replace('href="./"','href="#updates"')
-    .replace(/<a class="repo".*?<\/a>/,'<a class="repo" href="Report-Archive.html">PDF archive ↗</a>')
+    .replace("<footer>AI Climate Monitor",'<footer><a href="Report-Archive.html">PDF archive ↗</a>')
     .replace("Report month","Report edition")
     .replace("By publisher location","By source location")
     .replace("Map data © Natural Earth","Private review · Locations refer to source organizations · Map data © Natural Earth")

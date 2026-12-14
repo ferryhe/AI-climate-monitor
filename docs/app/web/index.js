@@ -1,3 +1,4 @@
+import "./theme.js";
 import { openArchive, packed } from "./archive/load.js";
 import { showArchive } from "./archive/view.js";
 import { calendarFilters } from "./events/filters.js";
