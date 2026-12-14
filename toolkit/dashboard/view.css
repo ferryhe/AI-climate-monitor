@@ -1,4 +1,4 @@
-.reading .coverage,.reading .matching,.reading .rank,.reading .fields label:nth-child(n+3){display:none}
+.reading .coverage,.reading .matching,.reading .rank,.reading .fields label:nth-last-child(-n+2){display:none}
 .reading .explorer{grid-template-columns:1fr 380px}
 .reading .fields{grid-template-columns:1fr 1fr}
 .reading .report{grid-template-columns:50px 1fr;gap:10px;padding:12px 18px;height:100%}
@@ -6,6 +6,10 @@
 .reading aside{grid-column:auto;display:block}
 .reading .overview{background:linear-gradient(95deg,#eaf7f3,white);border-top:2px solid #b4d9cd}
 .reading .overview h3{font-size:23px}
+.reading .chapter .section-source{display:block;padding:9px 24px}
+.section-source .meta,.section-source .publisher{display:inline}
+.section-source .meta span{display:none}
+.section-source .publisher a{display:inline;margin-left:10px}
 .reading article{grid-template-columns:13% 1fr 15%;line-height:1.65}
 .reading article p{font-size:16px;color:#29474e;white-space:pre-line}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px;margin:18px 0 6px}

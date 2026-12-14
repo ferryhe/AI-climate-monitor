@@ -2,6 +2,8 @@ import {readFileSync,writeFileSync,existsSync,copyFileSync} from "node:fs";
 import {join} from "node:path";
 import {checkout,workspace,digest,format} from "../workspace.ts";
 import {loadBatch,type Dashboard} from "./data.ts";
+import {originals,type Original} from "./links.ts";
+import {readHighlights,type Briefing} from "../insight/highlights.ts";
 import ts from "typescript";
 
 const contents=(name:string)=>readFileSync(join(checkout,name),"utf8");
@@ -9,15 +11,17 @@ const inline=(path:string)=>ts.transpileModule(contents(path),{compilerOptions:{
   target:ts.ScriptTarget.ES2023,module:ts.ModuleKind.ESNext
 }}).outputText;
 
-export function render(data:Dashboard) {
-  // Both modules have type-only imports. Inline the local scripts so file://
+export function render(data:Dashboard & {briefings?:Briefing[];links?:Record<string,Original>}) {
+  // Only type imports are allowed here. Inline the local scripts so file://
   // works without opening a server, hosting PDFs or requesting external APIs.
   const geo=contents("docs/data/country-boundaries.json");
   const vendor=["array","geo"].map(name=>`<script>${contents("docs/vendor/d3-"+name+".v3.min.js")}</script>`).join("\n");
   const payload=JSON.stringify(data).replaceAll("<","\\u003c");
   const script=`${inline("web/globe/engine.ts")}
+${inline("web/events/filters.ts")}
+${inline("web/summary/sections.ts")}
 ${inline("toolkit/dashboard/view.ts")}
-showArchive(JSON.parse(document.querySelector("#dataset").textContent),mountGlobe,parseCountries(${geo}));`;
+showArchive(JSON.parse(document.querySelector("#dataset").textContent),mountGlobe,parseCountries(${geo}),calendarFilters,summarySections);`;
   const css=["docs/globe.css","docs/site.css","toolkit/dashboard/view.css"].map(contents).join("\n");
   return contents("docs/index.html")
     .replace(/<link rel="stylesheet"[\s\S]*?<\/script>/,()=>`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
@@ -36,7 +40,7 @@ export function dashboard(folder:string) {
   const {issues,events}=batch.data;
   const output=join(workspace,"Climate-Monitor.html");
   const archive=join(workspace,"Report-Archive.html");
-  const html=render(batch.data);
+  const html=render({...batch.data,briefings:readHighlights(batch.folder,batch.data),links:originals(batch)});
   const summaryParts=issues.flatMap(i=>i.items.filter(r=>r.kind==="summary")).length;
   const history=events.map(({id,versions,latest,reason})=>({id,reason,latest,versions}));
   const totals={reports:issues.length,updates:issues.flatMap(i=>i.items.filter(r=>r.kind==="updates")).length,

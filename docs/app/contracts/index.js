@@ -51,7 +51,10 @@ export function validateCatalog(data) {
     validateSources(data.sources);
 }
 export function validateEdition(data, sources) {
-    object(data, "month reportUrl sample items insight");
+    object(data, "month reportUrl sample items insight introduction");
+    if (data.introduction !== undefined)
+        check(typeof data.introduction === "string" &&
+            !!data.introduction.trim() && data.introduction.length <= 320, "Invalid insight introduction");
     monthKey(data.month);
     check(data.sample === undefined || typeof data.sample === "boolean", "Invalid sample flag");
     if (data.reportUrl !== "reports/" + data.month + ".pdf")
@@ -59,7 +62,13 @@ export function validateEdition(data, sources) {
     check(Array.isArray(data.items) && data.items.length, "Empty edition");
     const ids = new Map();
     for (const row of data.items) {
-        object(row, "id kind sourceId title text date endDate url page");
+        object(row, "id kind sourceId title text date endDate url page category section");
+        if (row.category !== undefined)
+            check(row.kind === "events" && typeof row.category === "string" &&
+                /^[A-Z][A-Z _-]{0,39}$/.test(row.category), "Invalid calendar type");
+        if (row.section !== undefined)
+            check(row.kind === "summary" && typeof row.section === "string" &&
+                !!row.section.trim() && row.section.length <= 100, "Invalid summary section");
         id(row.id);
         id(row.sourceId);
         field(row.title, 340);

@@ -140,6 +140,38 @@ For a preprocessed report use the [edition JSON](docs/data/months/2025-03.json) 
 
 ## Prepare AI Insight
 
+### Private report batches
+
+Run these jobs from the project checkout. The first command creates a local reading list using terms from the overview and leading developments. It prioritizes dated deadlines and reviews relative to each edition. Use the full report to check timing, status, relevance and missing candidates.
+
+```sh
+npm run monitor -- highlight-candidates ../local-information/review/batch
+```
+
+Write `highlight-picks.json` inside that review folder. Include one object per PDF. Use its full SHA-256 as `issue`, a one-sentence introduction of up to 240 characters and one to three choices per section. Each reason can have up to 180 characters. Use the edition cutoff when referring to upcoming dates. Preserve uncertainty and distinguish consultations from effective dates.
+
+```json
+[{
+  "issue":"<PDF SHA-256>",
+  "introduction":"A brief introduction to the edition.",
+  "dates":[{"ref":"e1","reason":"Explain why this date matters."}],
+  "updates":[{"ref":"u1","reason":"Identify the decision this evidence informs."}]
+}]
+```
+
+```sh
+npm run monitor -- highlights ../local-information/review/batch
+npm run monitor -- dashboard ../local-information/review/batch
+```
+
+The first command validates every reference and saves a versioned briefing. The second rebuilds the offline page. Neither sends reports to a model or updates PostgreSQL. The dashboard uses published links embedded in the report or printed addresses. For an event missing a link, an optional private `originals.json` maps `<PDF SHA-256>/e1` to a related update such as `<PDF SHA-256>/u3`. Check the relationship manually. The page labels these references, links from another occurrence of the same event, and fallbacks to the original PDF page.
+
+### Public editions
+
+Use the optional `category` on events for uppercase types such as `REVIEW` or `DEADLINE`. The calendar defaults to today and forthcoming dates, including events still in progress. Use Past & closed for historical dates. Select All dates to include imprecise dates in the offline archive.
+
+Set the main summary item's `section` to `overview`. Give the other items section labels and keep consecutive items together in report order. The optional edition `introduction` appears above the two insight sections.
+
 ```powershell
 npm run monitor -- insight ../local-information/review/edition.json
 ```

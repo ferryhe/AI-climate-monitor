@@ -37,7 +37,8 @@
       "date": "2025-03-19",
       "title": "Revisit coastal assumptions over the liability horizon",
       "text": "The annual climate assessment highlights continuing ocean warming and sea level rise. For coastal property, compare the sea level baseline in the flood model with the years the policy will cover.",
-      "url": "https://wmo.int/publication-series/state-of-global-climate/state-of-global-climate-2024"
+      "url": "https://wmo.int/publication-series/state-of-global-climate/state-of-global-climate-2024",
+      "section": "overview"
     },
     {
       "kind": "summary",
@@ -46,7 +47,8 @@
       "date": "2025-03-12",
       "title": "Keep the reference period with each indicator",
       "text": "NOAA reports February temperature against a twentieth-century average. Preserve that baseline when comparing observations with scenario inputs.",
-      "url": "https://www.ncei.noaa.gov/news/global-climate-202502"
+      "url": "https://www.ncei.noaa.gov/news/global-climate-202502",
+      "section": "Most significant developments"
     },
     {
       "kind": "summary",
@@ -55,7 +57,8 @@
       "date": "2025-03-06",
       "title": "Separate global signals from local exposure",
       "text": "A global sea ice minimum conceals regional differences. Look at local hazard and portfolio data before revising any regional loss assumption.",
-      "url": "https://climate.copernicus.eu/february-2025-record-low-global-sea-ice-cover"
+      "url": "https://climate.copernicus.eu/february-2025-record-low-global-sea-ice-cover",
+      "section": "Most significant developments"
     },
     {
       "kind": "events",
@@ -64,7 +67,8 @@
       "date": "2025-03-23",
       "title": "World Meteorological Day",
       "text": "The 2025 observance focused on gaps in early warnings. Check which exposed communities receive actionable alerts.",
-      "url": "https://wmo.int/site/world-meteorological-day-2025/statements/united-nations-secretary-generals-message-world-meteorological-day-2025"
+      "url": "https://wmo.int/site/world-meteorological-day-2025/statements/united-nations-secretary-generals-message-world-meteorological-day-2025",
+      "category": "EVENT"
     },
     {
       "kind": "events",
@@ -74,7 +78,8 @@
       "title": "Global Platform for Disaster Risk Reduction",
       "text": "The Geneva meeting brought together governments and practitioners to discuss disaster prevention and resilience.",
       "url": "https://www.undrr.org/event/eighth-session-global-platform-disaster-risk-reduction-gp2025",
-      "endDate": "2025-06-06"
+      "endDate": "2025-06-06",
+      "category": "CONFERENCE"
     },
     {
       "kind": "events",
@@ -84,7 +89,8 @@
       "title": "UN Climate Change Conference · COP30",
       "text": "The Belém conference was scheduled for 10–21 November. Compare the published decisions with the assumptions used in transition scenarios.",
       "url": "https://unfccc.int/cop30/about-cop30",
-      "endDate": "2025-11-21"
+      "endDate": "2025-11-21",
+      "category": "CONFERENCE"
     }
   ],
   "insight": [
@@ -104,5 +110,6 @@
       "target": "noaa-feb",
       "reason": "Use the stated temperature baseline to reconcile monthly observations across data providers."
     }
-  ]
+  ],
+  "introduction": "Compare the latest ocean and ice observations with local exposure, then check who receives early warnings."
 }

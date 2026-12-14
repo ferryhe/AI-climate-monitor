@@ -21,6 +21,7 @@ header{background:white;border-bottom:1px solid var(--line)}
 nav{gap:clamp(12px,2.2vw,42px);align-self:stretch}
 nav a,.repo{display:flex;align-items:center;color:var(--muted);font-size:15px;white-space:nowrap;border-bottom:3px solid transparent;padding-top:3px}
 nav a:hover,nav a[aria-current]{color:var(--accent);text-decoration:none;border-color:var(--accent)}
+nav a{font-size:1.125rem;font-weight:650}
 .intro{margin:32px 0 26px;gap:22px}
 h1{font-size:clamp(29px,3vw,47px);line-height:1.15;letter-spacing:-.045em;font-weight:730}
 .intro p{color:var(--muted);margin-top:8px}
@@ -76,6 +77,22 @@ small,.meta span,.publisher span{display:block;color:var(--muted);font-size:12px
 .results-head span,#pages,footer{font-size:14px;color:var(--muted)}
 article{display:grid;grid-template-columns:16% 1fr 21%;gap:3%;padding:22px 24px;overflow-wrap:anywhere}
 article+article{border-top:1px solid var(--line)}
+summary{cursor:pointer;color:var(--accent);font-weight:630}
+.description{margin-top:8px;font-size:14px}
+.description[open]>summary{margin-bottom:6px}
+.chapter,.development{border-top:1px solid var(--line);overflow-wrap:anywhere}
+.chapter:first-child{border-top:0}
+#rows details.chapter,#rows details.development{margin:0}
+.chapter>summary,.section-label{padding:17px 24px;font-size:17px;line-height:1.45}
+.chapter[open]>summary,.section-label{background:var(--soft);color:var(--accent)}
+.development{margin-inline:16px}
+.development>summary{padding:14px 24px 14px 38px;font-size:16px;color:var(--ink)}
+.chapter summary:hover{background:#f3f9f8}
+.chapter summary:focus-visible{outline-offset:-4px}
+.chapter:not(.lead) article{padding-top:4px}
+.edition-note{padding:20px 24px;color:var(--ink);background:#f7fbfa;border-top:1px solid var(--line)}
+.edition-note h3{font-size:20px;margin-bottom:5px}
+.empty button{text-decoration:underline}
 article h3 a{color:var(--ink);font-size:18px;letter-spacing:-.015em}
 article p,.empty,#error,#publishers p{color:var(--muted);font-size:15px;margin-top:6px}
 .meta,.publisher{font-size:14px;font-weight:650;padding-top:3px}
@@ -93,7 +110,7 @@ dl>div{min-width:85px}
 @media(max-width:930px){
 .bar{flex-wrap:wrap;padding-top:16px;gap:6px}
 nav{order:3;width:100%;justify-content:space-between;overflow:auto}
-nav a{padding:12px 0 10px;font-size:14px}
+nav a{padding:12px 0 10px}
 .repo{display:block}.intro{align-items:flex-start;flex-direction:column;gap:17px;margin:24px 0}
 dl>div{min-width:108px;padding:0 18px}
 dl>div:first-child{padding-left:0;border:0}
@@ -114,6 +131,11 @@ article{grid-template-columns:1fr;gap:9px}
 h1{font-size:30px}.intro p{font-size:15px}
 .results-head{align-items:baseline;flex-wrap:wrap;gap:6px 14px}
 dl>div{min-width:0;padding:0 16px}
-nav{flex-wrap:wrap;gap:0 6px;justify-content:space-between}
-nav a{font-size:clamp(11px,3.06vw,14px);padding:8px 0}
+nav{flex-wrap:wrap;gap:0 12px;justify-content:space-between}
+nav a{font-size:clamp(16px,3.3vw,18px);padding:10px 0}
+.chapter>summary,.section-label{padding:14px 17px}
+.development>summary{padding:12px 17px 12px 26px}
+}
+@media(max-width:510px){
+nav{justify-content:center;column-gap:18px}
 }

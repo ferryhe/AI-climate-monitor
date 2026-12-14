@@ -27,9 +27,16 @@ export function card(row: Row, label: string) {
   meta.append(el("span", country(source.country)));
   const body = el("div");
   const heading = el("h3");
-  heading.append(link((item?.title ?? source.name) + " ↗", item?.url ?? source.url));
+  const original = link((item?.title ?? source.name) + " ↗", item?.url ?? source.url);
+  original.target = "_blank";
+  original.rel = "noopener noreferrer";
+  heading.append(original);
   body.append(heading);
-  if (item) body.append(el("p", reason ?? item.text));
+  if (item?.kind==="updates" && !reason) {
+    const details=el("details","","description");
+    details.append(el("summary","Details"),el("p",item.text));
+    body.append(details);
+  } else if (item) body.append(el("p", reason ?? item.text));
   const publisher = el("div", "", "publisher");
   publisher.append(link(item ? source.name : "Visit source ↗", source.url));
   if (item?.page) publisher.append(el("span", "Report page " + item.page));

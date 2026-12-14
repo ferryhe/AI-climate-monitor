@@ -30,6 +30,13 @@
         <div class="head"><h2>Filters</h2><button id="reset">Reset</button></div>
         <div class="fields">
           <label>Report month<select id="month"></select></label>
+          <label hidden>Period<select id="period">
+            <option value="upcoming">Today &amp; upcoming</option>
+            <option value="past">Past &amp; closed</option>
+            <option value="uncertain">No exact date</option>
+            <option value="all">All dates</option>
+          </select></label>
+          <label hidden>Type<select id="event-type"></select></label>
           <label>Search<input type="search" maxlength="150" id="query" placeholder="Keyword or source"></label>
           <label>Source<select id="source"></select></label>
           <label>Country or region<select id="country"></select></label>

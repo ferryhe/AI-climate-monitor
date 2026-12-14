@@ -1,13 +1,19 @@
 import type {Dashboard} from "./data.ts";
+import type {Original} from "./links.ts";
+import type {Briefing} from "../insight/highlights.ts";
+import type {calendarFilters} from "../../web/events/filters.ts";
+import type {summarySections} from "../../web/summary/sections.ts";
 import type {mountGlobe,parseCountries} from "../../web/globe/engine.ts";
 
 // Runs in the generated offline page. Only the map renderer and local report
 // records are passed in. No requests or browser storage are required.
-export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:ReturnType<typeof parseCountries>) {
+export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Record<string,Original>},
+  map:typeof mountGlobe,boundaries:ReturnType<typeof parseCountries>,
+  createCalendar:typeof calendarFilters,sections:typeof summarySections) {
   const titles={updates:"Updates",summary:"Executive Summary",dates:"Dates",insight:"AI Insight",sources:"Sources"};
   type View=keyof typeof titles;
   type Item=Dashboard["issues"][number]["items"][number];
-  type Row={entry:Item;versions:Item[]};
+  type Row={entry:Item;versions:Item[];reason?:string};
   const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
   const make=<K extends keyof HTMLElementTagNameMap>(tag:K,text="",cls="")=>{
     const n=document.createElement(tag);n.textContent=text;n.className=cls;return n;
@@ -23,6 +29,8 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
   const month=(s:string)=>new Date(s+"-01").toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
   const issues=data.issues.toReversed();
   const byId=new Map(issues.map(d=>[d.issue,d]));
+  const briefs=new Map(data.briefings?.map(b=>[b.issue,b]));
+  const calendar=createCalendar(filter);
   const issue=$<HTMLSelectElement>("month"),source=$<HTMLSelectElement>("source");
   const region=$<HTMLSelectElement>("country"),q=$<HTMLInputElement>("query");
   const report=(entry:Item)=>byId.get(entry.issue)!;
@@ -45,12 +53,12 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
     for(const {entry} of list) result.set(entry[key],(result.get(entry[key])??0)+1);
     return new Map([...result].sort(([a,x],[b,y])=>y-x||a.localeCompare(b)));
   }
-  function showRecord({entry:e,versions}:Row) {
+  const numbered=(e:Item)=>e.number?e.number+". "+e.title:e.title;
+  function showRecord({entry:e,versions,reason}:Row) {
     const article=make("article");
     const left=make("div",e.dateLabel||month(report(e).month),"meta");
     const body=make("div"),right=make("div","","publisher");
     const summary=e.kind==="summary";
-    const title=e.number&&summary?e.number+". "+e.title:e.title;
     if(summary){
       if(e.ref==="overview")article.className="overview";
       left.append(make("span",report(e).label));
@@ -59,8 +67,19 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
       if(e.category)left.append(make("span",e.category,"badge"));
       if(/SUPERSEDED|EXPIRED/.test(e.dateLabel))article.className="withdrawn";
     }
-    body.append(make("h3",title));
-    if(e.text)body.append(make("p",e.text));
+    if(view==="sources")body.append(make("h3",e.title));
+    else if(!summary) {
+      const evidence=data.links?.[e.issue+"/"+e.ref];
+      const label=evidence?.via??"Report PDF · p. "+e.page;
+      const title=a(e.title+" ↗",evidence?.url??original(e).getAttribute("href")!);
+      title.target="_blank";title.rel="noopener noreferrer";title.title=label;
+      const h=make("h3");h.append(title);body.append(h);
+      if(label!=="Original source")body.append(make("small",label));
+    }
+    if(view==="updates"&&e.text){
+      const detail=make("details","","description");
+      detail.append(make("summary","Details"),make("p",e.text));body.append(detail);
+    }else if(reason||e.text)body.append(make("p",reason||e.text));
     if(e.metrics.length){
       const facts=make("div","","facts");
       for(const metric of e.metrics){
@@ -76,6 +95,8 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
         right.append(button("Browse updates",()=>{pendingSource=e.source;location.hash="updates";}));
       if(data.events.some(g=>issue.value?g.versions.some(x=>x.issue===issue.value && x.source===e.source):g.latest.source===e.source))
         right.append(button("Browse dates",()=>{pendingSource=e.source;location.hash="dates";}));
+    } else if(view==="insight"){
+      right.append(make("span",e.source));
     } else if(!summary){
       right.append(button(e.source,()=>pick(e.source),source.value===e.source));
       if(e.host!==e.source)right.append(make("small",e.host));
@@ -91,22 +112,42 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
       }
       body.append(history);
     }
-    if(e.citation || e.urls.length || e.labels){
+    if(!reason&&(e.citation || e.urls.length || e.labels)){
       const details=make("details");details.append(make("summary","Source evidence"));
       if(e.labels)details.append(make("small",e.labels));
       if(e.citation)details.append(make("p",e.citation));
-      for(const url of e.urls)details.append(make("small",url));
+      for(const url of e.urls){
+        const line=make("small",url);
+        if(/^https?:\/\//i.test(url)&&URL.canParse(url)&&!new URL(url).username&&!new URL(url).password){
+          const link=a(url,url);link.target="_blank";link.rel="noopener noreferrer";line.replaceChildren(link);
+        }
+        details.append(line);
+      }
       body.append(details);
     }
     article.append(left,body,right);
     return article;
   }
   function filter(){page=1;draw();}
+  function showBriefings(hits:Row[]) {
+    for(const d of issues){
+      const entries=hits.filter(r=>r.entry.issue===d.issue);
+      if(!entries.length)continue;
+      const intro=make("div","","edition-note");
+      intro.append(make("h3",d.label+" · "+month(d.month)),make("p",briefs.get(d.issue)!.introduction));
+      $("rows").append(intro);
+      for(const [kind,label] of [["events","Dates to watch"],["updates","Major updates"]]){
+        const list=entries.filter(r=>r.entry.kind===kind);
+        if(list.length)$("rows").append(make("h3",label,"section-label"),...list.map(showRecord));
+      }
+    }
+  }
   function draw(){
     const term=q.value.trim().toLowerCase();
-    const matches=rows.filter(row=>(!source.value||row.entry.source===source.value) && (!term||
+    const include=calendar.predicate();
+    const matches=rows.filter(row=>(view!=="dates"||include(row.entry))&&(!source.value||row.entry.source===source.value) && (!term||
       (issue.value?[row.entry]:row.versions).some(e=>[e.title,e.text,e.source,e.host,e.citation,e.dateLabel,e.category,
-        e.labels,...e.metrics.map(m=>m.value+" "+m.label),country(e.country),report(e).label].join(" ").toLowerCase().includes(term))));
+        e.labels,row.reason,view==="insight"?briefs.get(e.issue)?.introduction:"",...e.metrics.map(m=>m.value+" "+m.label),country(e.country),report(e).label].join(" ").toLowerCase().includes(term))));
     const hits=matches.filter(r=>!region.value||r.entry.country===region.value);
     const places=counts(matches,"country"),publishers=counts(hits,"source");
     globe.setCoverage(new Map([...places].filter(([k])=>k!=="ZZ")),region.value);
@@ -120,7 +161,8 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
       b.append(make("small",count+(count===1?" match":" matches")));return b;
     }));
     const isText=view==="summary"||view==="insight";
-    const metrics=isText?[["Reports",new Set(hits.map(r=>r.entry.issue)).size],["Key points",hits.filter(r=>r.entry.number).length],["Sections",hits.length]]:
+    const metrics=view==="insight"?[["Reports",new Set(hits.map(r=>r.entry.issue)).size],["Dates",hits.filter(r=>r.entry.kind==="events").length],["Updates",hits.filter(r=>r.entry.kind==="updates").length]]:
+      isText?[["Reports",new Set(hits.map(r=>r.entry.issue)).size],["Key points",hits.filter(r=>r.entry.number).length],["Sections",hits.filter(r=>!r.entry.number).length]]:
       [["Sources",publishers.size],["Locations",new Set(hits.map(r=>r.entry.country).filter(c=>c!=="ZZ")).size],
        [view==="dates"?"Unique dates":view==="sources"?"Profiles":"Updates",hits.length]];
     $("metrics").replaceChildren(...metrics.map(([label,n])=>{
@@ -132,8 +174,18 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
     const size=isText?Math.max(1,hits.length):15;
     const last=Math.max(1,Math.ceil(hits.length/size));
     page=Math.min(last,page);
-    $("rows").replaceChildren(...hits.slice((page-1)*size,page*size).map(showRecord));
-    if(!hits.length)$("rows").append(make("p","No matching records. Try a different report or reset filters.","empty"));
+    $("rows").replaceChildren();
+    if(!hits.length)$("rows").append(view==="dates"?calendar.empty():make("p",
+      view==="insight"&&!rows.length?"No highlights have been prepared for this selection.":"No matching records. Try a different report or reset filters.","empty"));
+    else if(view==="summary"){
+      $("rows").append(sections(rows,({entry:e})=>({title:numbered(e),overview:e.ref==="overview",development:!!e.number}),
+        row=>hits.includes(row),row=>{
+          const article=showRecord(row);
+          if(!row.entry.text&&!row.entry.metrics.length)article.classList.add("section-source");
+          return article;
+        },!!term));
+    }else if(view==="insight")showBriefings(hits);
+    else $("rows").append(...hits.slice((page-1)*size,page*size).map(showRecord));
     $("pages").replaceChildren();
     if(last>1) {
       const turn=(step:number)=>{
@@ -144,6 +196,8 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
     }
   }
   function rebuild(){
+    issue.options[0]!.hidden=issue.options[0]!.disabled=view==="summary";
+    if(view==="summary"&&!issue.value)issue.value=issues[0]!.issue;
     const selected=issue.value?[byId.get(issue.value)!]:issues;
     const current=selected[0];
     const items=selected.flatMap(d=>d.items);
@@ -158,8 +212,8 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
     $("subtitle").textContent={
       updates:"Climate research and policy updates by publisher location.",
       dates:"One entry per event or deadline. Expand its history to compare reports.",
-      summary:"Full executive summaries in report order, including themes, deadlines and coverage notes.",
-      insight:"Key developments and time-sensitive items selected in the original reports.",
+      summary:"Read the overview or open a section to explore the full report summary.",
+      insight:"Selected dates and updates as of each report. Follow a title to its source.",
       sources:"Publishers and calendar hosts across the selected reports."
     }[view];
     $("edition").textContent=current.label;
@@ -172,6 +226,15 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
         return entry?[{entry,versions}]:[];
       }).sort((a,b)=>(a.entry.date??"z").localeCompare(b.entry.date??"z")||
         a.entry.dateLabel.localeCompare(b.entry.dateLabel)||a.entry.title.localeCompare(b.entry.title));
+    } else if(view==="insight"){
+      rows=selected.flatMap(d=>{
+        const brief=briefs.get(d.issue);
+        if(!brief)return [];
+        return [...brief.dates,...brief.updates].map(p=>{
+          const entry=d.items.find(i=>i.ref===p.ref)!;
+          return {entry,versions:[entry],reason:p.reason};
+        });
+      });
     } else if(view==="sources"){
       const profiles=new Map<string,Item>();
       for(const d of selected) {
@@ -184,11 +247,11 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
       }
       rows=[...profiles.values()].sort((a,b)=>a.source.localeCompare(b.source)).map(entry=>({entry,versions:[entry]}));
     } else {
-      const list=items.filter(i=>view==="updates"?i.kind==="updates":i.kind==="summary" &&
-        (view==="summary"||i.number||i.title.replace(/\s/g,"").toUpperCase().includes("TIME-SENSITIVE")));
+      const list=items.filter(i=>view==="updates"?i.kind==="updates":i.kind==="summary");
       if(view==="updates")list.sort((a,b)=>(b.date??report(b).month).localeCompare(a.date??report(a).month));
       rows=list.map(entry=>({entry,versions:[entry]}));
     }
+    calendar.show(view==="dates",rows.map(r=>r.entry));
     source.replaceChildren(new Option("All sources",""));
     region.replaceChildren(new Option("All locations",""));
     for(const s of [...counts(rows,"source").keys()].sort())source.add(new Option(s,s));
@@ -201,14 +264,18 @@ export function showArchive(data:Dashboard,map:typeof mountGlobe,boundaries:Retu
     globe.focus("","");filter();
   }
   let pendingSource="";
+  let lastSelection="";
   function route(){
     const hash=location.hash.slice(1);
     if(hash==="results")return;
+    if(view==="summary")issue.value=lastSelection;
+    if(hash==="summary")lastSelection=issue.value;
+    calendar.reset();
     view=Object.hasOwn(titles,hash)?hash as View:hash==="events"?"dates":"updates";
     q.value="";rebuild();
   }
   issue.onchange=rebuild;source.onchange=filter;q.oninput=filter;
   region.onchange=()=>{globe.focus(region.value,"");filter();};
-  $("reset").onclick=()=>{issue.value=q.value="";rebuild();};
+  $("reset").onclick=()=>{calendar.reset();issue.value=q.value="";rebuild();};
   window.addEventListener("hashchange",route);route();
 }

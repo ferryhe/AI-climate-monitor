@@ -5,6 +5,8 @@ import { $, country, date, el, link } from "./shared/index.js";
 import { updates } from "./updates/index.js";
 import { summary } from "./summary/index.js";
 import { events } from "./events/index.js";
+import { calendarFilters } from "./events/filters.js";
+import { summarySections } from "./summary/sections.js";
 import { insight } from "./insight/index.js";
 import { sources } from "./sources/index.js";
 const renderers = { updates, summary, events, insight, sources };
@@ -22,6 +24,8 @@ const query = $("#query");
 const reset = $("#reset");
 const pdf = $("#download");
 const pageSize = 15;
+const calendar = calendarFilters(filter);
+let initialType = "";
 let catalog;
 let edition;
 let globe;
@@ -47,6 +51,12 @@ function selectSource(id) {
 function updateUrl() {
     const url = new URL(location.href);
     url.search = "";
+    if (view === "events") {
+        if (calendar.period.value !== "upcoming")
+            url.searchParams.set("period", calendar.period.value);
+        if (calendar.type.value)
+            url.searchParams.set("type", calendar.type.value);
+    }
     for (const [name, value] of Object.entries({ month: month.value, source: source.value, country: region.value, q: query.value }))
         if (value)
             url.searchParams.set(name, value);
@@ -80,13 +90,16 @@ function draw() {
     }));
     $("#subtitle").textContent = captions[view];
     const all = rowsFor(view, edition, catalog.sources);
-    const coverage = matches(all, query.value, source.value, "");
+    calendar.show(view === "events", all.map(row => row.item));
+    const include = calendar.predicate();
+    const scoped = view === "events" ? all.filter(row => include(row.item)) : all;
+    const coverage = matches(scoped, query.value, source.value, "");
     const hits = matches(coverage, "", "", region.value);
     const byCountry = counts(coverage, "country");
     const publishers = counts(hits, "id");
-    const metrics = [["Sources", counts(all, "id").size], ["Locations", counts(all, "country").size],
+    const metrics = [["Sources", publishers.size], ["Locations", counts(hits, "country").size],
         [{ updates: "Updates", summary: "Findings", events: "Dates", insight: "Selections", sources: "Editions" }[view],
-            view === "sources" ? catalog.months.length : all.length]];
+            view === "sources" ? catalog.months.length : hits.length]];
     $("#metrics").replaceChildren(...metrics.map(([label, n]) => {
         const div = el("div");
         div.append(el("dt", label), el("dd", String(n)));
@@ -114,14 +127,34 @@ function draw() {
     if (!publishers.size)
         $("#publishers").append(el("p", "No matches"));
     $("#heading").textContent = name;
-    const max = Math.max(1, Math.ceil(hits.length / pageSize));
+    const size = view === "summary" || view === "insight" ? Math.max(1, hits.length) : pageSize;
+    const max = Math.max(1, Math.ceil(hits.length / size));
     page = Math.min(page, max);
     $("#count").textContent = hits.length + " of " + all.length + " · " +
         (view === "sources" ? "All editions" : date(edition.month));
-    const slice = hits.slice((page - 1) * pageSize, page * pageSize);
-    $("#rows").replaceChildren(...slice.map(row => renderers[view](row, pickLink)));
+    const results = $("#rows");
+    results.replaceChildren();
     if (!hits.length)
-        $("#rows").append(el("p", all.length ? "No matches. Reset the filters or choose another month." : "No entries in this edition.", "empty"));
+        results.append(view === "events" ? calendar.empty() :
+            el("p", all.length ? "No matches. Reset the filters or choose another month." : "No entries in this edition.", "empty"));
+    else if (view === "summary") {
+        results.append(summarySections(all, row => {
+            const item = row.item, section = item.section;
+            const overview = section === "overview" || (!section && row === all[0]);
+            return { title: item.title, overview, development: !overview, section };
+        }, row => hits.includes(row), summary, !!query.value.trim()));
+    }
+    else if (view === "insight") {
+        if (edition.introduction)
+            results.append(el("p", edition.introduction, "edition-note"));
+        for (const [key, label] of [["events", "Dates to watch"], ["updates", "Major updates"]]) {
+            const group = hits.filter(row => (row.item.kind === "events" ? "events" : "updates") === key);
+            if (group.length)
+                results.append(el("h3", label, "section-label"), ...group.map(insight));
+        }
+    }
+    else
+        results.append(...hits.slice((page - 1) * size, page * size).map(row => renderers[view](row, pickLink)));
     $("#pages").replaceChildren();
     if (max > 1) {
         const turn = (step) => {
@@ -132,7 +165,8 @@ function draw() {
         };
         $("#pages").append(turn(-1), el("span", page + " / " + max), turn(1));
     }
-    reset.disabled = !(query.value || source.value || region.value);
+    reset.disabled = !(query.value || source.value || region.value ||
+        view === "events" && (calendar.period.value !== "upcoming" || calendar.type.value));
 }
 async function json(path) {
     const response = await fetch("data/" + path + ".json");
@@ -160,6 +194,8 @@ async function load() {
         if (data.month !== month.value)
             throw Error("Edition mismatch");
         edition = data;
+        calendar.show(view === "events", edition.items.filter(i => i.kind === "events"), initialType || calendar.type.value);
+        initialType = "";
         $("#edition").textContent = date(edition.month);
         $("#sample").textContent = edition.sample ? "Sample edition" : "Monthly edition";
         pdf.href = edition.reportUrl;
@@ -176,6 +212,8 @@ function route() {
     const key = location.hash.slice(1);
     if (key === "results")
         return;
+    if (view === "events" && key !== "events" && key !== "dates")
+        calendar.reset();
     view = Object.hasOwn(titles, key) ? key : key === "dates" ? "events" : "updates";
     filter();
 }
@@ -184,6 +222,10 @@ async function start() {
     validateCatalog(data);
     catalog = data;
     const params = new URLSearchParams(location.search);
+    const period = params.get("period") || "";
+    if ([...calendar.period.options].some(o => o.value === period))
+        calendar.period.value = period;
+    initialType = params.get("type") || "";
     for (const m of data.months.sort().reverse())
         month.add(new Option(date(m), m));
     if (data.months.includes(params.get("month") || ""))
@@ -202,7 +244,7 @@ async function start() {
     source.onchange = filter;
     region.onchange = () => { globe?.focus(region.value, ""); filter(); };
     query.oninput = filter;
-    reset.onclick = () => { source.value = region.value = query.value = ""; globe?.focus("", ""); filter(); };
+    reset.onclick = () => { source.value = region.value = query.value = ""; calendar.reset(); globe?.focus("", ""); filter(); };
     window.addEventListener("hashchange", route);
     route();
     void loadCountries().then(features => {

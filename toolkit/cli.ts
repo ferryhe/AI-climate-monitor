@@ -6,6 +6,7 @@ import {convert,archive} from "./pdf/index.ts";
 import {resolveDraft,type Decision} from "./pdf/resolve.ts";
 import type {Draft} from "./pdf/model.ts";
 import {brief} from "./insight/index.ts";
+import {candidates,highlights} from "./insight/highlights.ts";
 import {backup,migrate,startLocalDatabase} from "./storage/index.ts";
 import {stage} from "./release/index.ts";
 import {local,prepare,read,save,format} from "./workspace.ts";
@@ -25,6 +26,8 @@ const tasks:Record<string,()=>unknown>={
   archive:()=>archive(arg(0)),
   "import-batch":()=>importBatch(arg(0)),
   dashboard:()=>dashboard(arg(0)),
+  highlights:()=>highlights(arg(0)),
+  "highlight-candidates":()=>candidates(arg(0)),
   intake:()=>saveIntake(read(arg(0)) as Draft),
   resolve:()=>{
     const edition=resolveDraft(read(arg(0)) as Draft,read(arg(1)) as Decision,registry());
