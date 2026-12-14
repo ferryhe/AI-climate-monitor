@@ -10,7 +10,7 @@ import {digest,local,save} from "../workspace.ts";
 
 export function extract(text: string, annotations: string, month: string, sha256: string): Draft {
   monthKey(month);
-  const restricted = /INTERNALUSEONLY|NOTFOREXTERNAL|CONFIDENTIAL|COMMITTEEUSEONLY/.test(compact(text));
+  const restricted = /INTERNALUSEONLY|NOTFOREXTERNAL|CONFIDENTIAL|COMMITTEEUSEONLY|DISTRIBUTEDTOVOLUNTEERS/.test(compact(text));
   const pages = text.replace(/\f\s*$/,"").split("\f").map((raw,i)=>({
     page:i+1, lines:raw.split(/\r?\n/).filter(l=>l.trim() && !/NOTFOREXTERNAL|SEEDISCLAIMERONCOVER/.test(compact(l)))
   }));

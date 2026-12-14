@@ -6,6 +6,7 @@ export function summary(pages: Page[]) {
   let numbered=false;
   let current: Candidate | undefined;
   for (const {page,lines} of pages) {
+    if (lines.some(l=>compact(l)==="TABLEOFCONTENTS")) continue;
     for (const line of lines) {
       const heading=compact(line);
       if (heading==="EXECUTIVESUMMARY") {
@@ -17,7 +18,7 @@ export function summary(pages: Page[]) {
       if (heading==="KEYDATES" || heading==="UPDATES" || heading.includes("TIME-SENSITIVEITEMS")) return out;
       if (heading==="MOSTSIGNIFICANTDEVELOPMENTS") { numbered=true;current=undefined;continue; }
       if (/^\s*\d+\s{3,}\d+\s{3,}\d+/.test(line)) {current=undefined;continue;}
-      const start=numbered && /^(\d{1,2})\s{2,}(.+)/.exec(line);
+      const start=numbered && /^ {0,12}(\d{1,2})\s{2,}(.+)/.exec(line);
       if (start) {
         current={kind:"summary",ref:"s"+start[1],page,title:clean(start[2]),text:""};
         out.push(current);

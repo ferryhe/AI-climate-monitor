@@ -61,6 +61,20 @@ test("Internal evidence cannot pass resolution or the public schema",()=>{
   assert.throws(()=>validateEdition({...edition,items:[{...edition.items[0],raw:"private"}]},sources));
   assert.throws(()=>approve("a".repeat(64),""));
 });
+test("Older report formats skip the contents page and keep separate item numbers",()=>{
+  const old=extract([
+    "Distributed to volunteers\nTable of Contents\nExecutive Summary\nKey Dates\nAppendix A",
+    "Executive Summary\nContext\nMOST SIGNIFICANT DEVELOPMENTS\n          1    Finding\nEvidence",
+    "Website: example.org\nUPDATES\n   1\n     Issue\n       IN WINDOW      3 MAR 2026     REPORT\n       Detail\n       📎 Source: Example",
+    "   2\n     Notice\n       OPEN CONSULTATION     CLOSES 25 SEP 2026     NOTICE\n       Commentary"
+  ].join("\f"),"","2026-03","a");
+  assert.equal(old.restricted,true);
+  assert.deepEqual(old.candidates.map(r=>r.ref),["u1","u2","overview","s1"]);
+  assert.equal(old.candidates[0].date,"2026-03-03");
+  assert.equal(old.candidates[0].text,"Detail");
+  assert.equal(old.candidates[1].date,undefined);
+  assert.equal(old.candidates[2].text,"Context");
+});
 test("Registry, IDs, date validity, links and monthly insight references",()=>{
   assert.throws(()=>validateSources([profile,profile]));
   assert.throws(()=>validateSources([{...profile,url:"javascript:alert(1)"}]));
