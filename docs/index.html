@@ -8,6 +8,13 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="globe.css">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="archive.css">
+  <link rel="preload" href="data/catalog.json" as="fetch" crossorigin>
+  <link rel="modulepreload" href="app/web/archive/load.js">
+  <link rel="modulepreload" href="app/web/shared/disclosures.js">
+  <link rel="modulepreload" href="app/web/archive/view.js">
+  <link rel="modulepreload" href="app/web/events/filters.js">
+  <link rel="modulepreload" href="app/web/summary/sections.js">
   <script type="module" src="app/web/index.js"></script>
 </head>
 <body>
@@ -29,7 +36,7 @@
       <section class="panel filters">
         <div class="head"><h2>Filters</h2><button id="reset">Reset</button></div>
         <div class="fields">
-          <label>Report month<select id="month"></select></label>
+          <label>Report edition<select id="month"></select></label>
           <label hidden>Period<select id="period">
             <option value="upcoming">Today &amp; upcoming</option>
             <option value="past">Past &amp; closed</option>
@@ -67,7 +74,7 @@
             <path d="M0 110Q25 93 57 116T110 110M0 117Q23 100 57 123T110 117M0 124Q23 107 57 130T110 124" stroke="#8cc9b2"/>
           </svg></div>
           <div><h3>Monthly report</h3><h2 id="edition"></h2><span id="sample"></span></div>
-          <a id="download"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 1V13M5 8L10 13L15 8M2 13V18H18V13"/></svg>Download PDF</a>
+          <a id="download"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 1V13M5 8L10 13L15 8M2 13V18H18V13"/></svg><span>Download PDF</span></a>
         </section>
         <section class="panel matching"><div class="head"><h2>Matching sources</h2><span id="matched"></span></div>
           <div id="publishers"></div><a id="directory" href="#sources">Source directory →</a>

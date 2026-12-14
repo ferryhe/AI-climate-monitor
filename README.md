@@ -2,11 +2,11 @@
 
 A lightweight climate research monitor for actuaries. Read monthly updates, executive summaries and events by publisher location. Use AI Insight to identify dates to watch and reports to read. The site runs as static files, with no API or database connection in the browser.
 
-**Start here** — [Operating guide](OPERATIONS.md) · [Public data example](docs/data/months/2025-03.json) · [Shared TypeScript contract](contracts/index.ts)
+**Start here** — [Live monitor](https://ferryhe.github.io/AI-climate-monitor/) · [Operating guide](OPERATIONS.md) · [Archive contract](contracts/archive.ts)
 
-With Node.js 24, run `npm ci` and `npm run preview` to view the [local site](http://127.0.0.1:8766/). Run `npm run setup` before using the local editorial workflow. The initial site contains two sample months based on public sources.
+With Node.js 24, run `npm ci` and `npm run preview` to view the [local site](http://127.0.0.1:8766/). Run `npm run setup` before using the local editorial workflow. The public edition archive displays cleared records and source links. Original report downloads are currently unavailable.
 
-![Climate explorer with publisher filters and a monthly report](design/preview.png)
+The initial catalogue includes the first 15 updates and compact filter keys for the entire archive. Other pages, edition summaries, full-text search and calendar histories load on demand. The globe loads independently.
 
 ## Workspace design
 

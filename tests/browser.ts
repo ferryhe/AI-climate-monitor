@@ -1,10 +1,12 @@
 import {chromium} from "playwright-core";
 import assert from "node:assert/strict";
 import {preview} from "../toolkit/preview/index.ts";
-import {readFile} from "node:fs/promises";
+import {read} from "../toolkit/workspace.ts";
+import type {ArchiveIndex} from "../contracts/archive.ts";
 
 const browser=await chromium.launch({channel:"chrome",headless:true});
 const {server,url}=await preview();
+const catalog=read("docs/data/catalog.json") as ArchiveIndex|{version:1};
 try {
   for (const width of [1440,1024,768,390,320]) {
     const t=await browser.newPage({viewport:{width,height:920}});
@@ -12,6 +14,8 @@ try {
     const errors:string[]=[];
     t.on("pageerror",err=>errors.push(err.message));
     t.on("response",r=>{if(r.status()>=400) errors.push(r.url());});
+    const files:string[]=[];
+    t.on("request",r=>{if(r.url().includes("/data/"))files.push(r.url().split("/").at(-1)!);});
     const items=t.locator("article");
     const checkFolds=async()=>{
       const article=items.first();
@@ -32,9 +36,63 @@ try {
       const selector="nav a[href='#"+key+"']";
       await t.locator(selector).click();
       await t.locator(selector+"[aria-current]").waitFor();
+      await t.locator("#results:not([aria-busy])").waitFor();
     };
     await t.goto(url);
-    await t.locator("#download[href]").waitFor();
+    await t.locator("nav a[aria-current]").waitFor();
+    if(catalog.version===2){
+      const ready=async()=>{await t.locator("#results:not([aria-busy])").waitFor();};
+      const fits=async()=>assert.equal(await t.evaluate(()=>document.body.scrollWidth),width);
+      await t.locator(".country-tag").first().waitFor();
+      assert.equal(await t.locator("#download").innerText(),"Not provided");
+      assert.equal(await t.locator("#download").getAttribute("href"),null);
+      assert.equal(await items.count(),15);
+      assert.deepEqual([...files].sort(),["catalog.json","land.bin"]);
+      assert.equal(await t.locator("#month option").count(),catalog.editions.length+1);
+      assert.match(await t.locator("#count").innerText(),new RegExp("^"+catalog.rows.length+" of "+catalog.rows.length));
+      await checkFolds();
+      await t.locator("#pages button").last().click();await ready();
+      assert.deepEqual(files.slice(2),[catalog.files["page-1"]]);
+      await t.locator("#pages button").first().click();await ready();
+      assert.equal(files.length,3);
+      await nav("summary");await fits();
+      assert.equal(await t.locator(".lead[open]").count(),1);
+      assert.equal(await t.locator(".development[open]").count(),0);
+      assert.equal(files.filter(x=>x.startsWith("summary-")).length,1);
+      if(width===1440){
+        for(const d of catalog.editions){
+          await t.selectOption("#month",d.issue);await ready();
+          assert.equal(await t.locator("#edition").innerText(),d.label);
+          assert.equal(await t.locator(".lead[open]").count(),1);
+        }
+      }
+      await nav("dates");
+      assert.equal(await t.inputValue("#period"),"upcoming");
+      await t.selectOption("#period","all");await ready();
+      assert.equal(await items.count(),await t.locator(".description:not([open])").count());
+      assert.ok(await items.count());await fits();
+      await t.selectOption("#event-type","DEADLINE");await ready();
+      assert.ok(await items.count());
+      assert.ok((await t.locator(".badge").allTextContents()).every(x=>x==="DEADLINE"));
+      await nav("insight");await fits();
+      assert.equal(await t.locator(".edition-note").count(),catalog.editions.length);
+      assert.equal(await items.locator(".description").count(),0);
+      await nav("sources");await fits();
+      assert.ok(await items.count());
+      await nav("updates");await fits();
+      const id=catalog.editions[0].issue;
+      await t.selectOption("#month",id);await ready();
+      const term=(await items.first().locator("h3").innerText()).slice(0,18);
+      await t.fill("#query",term);
+      await t.waitForFunction(()=>document.querySelector("#count")?.textContent?.split(" ")[0]!==document.querySelector("#count")?.textContent?.split(" ")[2]);
+      await ready();
+      assert.ok(await items.count());
+      assert.deepEqual(files.filter(x=>x.startsWith("search-")),[catalog.files["search-"+id]]);
+      assert.deepEqual(errors,[]);
+      await t.close();
+      console.log("Paged archive passed at "+width+"px");
+      continue;
+    }
     if (await t.locator("#sample").innerText() !== "Sample edition") {
       // Live editions may have different source counts, links and dates.
       for (const key of ["summary","events","insight","sources","updates"]) {
@@ -87,10 +145,11 @@ try {
     assert.equal(await items.locator("details").count(),0);
     assert.equal(await t.locator(".section-label").count(),2);
     await t.selectOption("#month","2025-01");
-    await t.waitForSelector("#download[href='reports/2025-01.pdf']");
+    await t.waitForSelector("#edition:text-is('January 2025')");
     assert.equal(await items.count(),2);
-    const [download]=await Promise.all([t.waitForEvent("download"),t.click("#download")]);
-    assert.equal((await readFile(await download.path())).subarray(0,5).toString(),"%PDF-");
+    assert.equal(await t.locator("#download").innerText(),"Not provided");
+    assert.equal(await t.locator("#download").getAttribute("href"),null);
+    assert.equal(await t.locator("#download").getAttribute("aria-disabled"),"true");
     await t.click("#directory");
     await t.waitForSelector("nav a[href='#sources'][aria-current]");
     assert.equal(await items.count(),6);
@@ -102,7 +161,7 @@ try {
     assert.match(await items.innerText(),/140 billion/);
     await t.click("#reset");
     await t.selectOption("#month","2025-03");
-    await t.waitForSelector("#download[href='reports/2025-03.pdf']");
+    await t.waitForSelector("#edition:text-is('March 2025')");
     await t.click(".country-tag[data-country='US']");
     assert.equal(await t.inputValue("#country"),"US");
     assert.equal(await items.count(),1);

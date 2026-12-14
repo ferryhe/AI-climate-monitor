@@ -7,7 +7,7 @@ export type Item = {
 };
 export type Pick = { target: string; reason: string };
 export type Edition = {
-  month: string; reportUrl: string; items: Item[]; insight: Pick[]; sample?: boolean; introduction?:string;
+  month: string; reportUrl?: string; items: Item[]; insight: Pick[]; sample?: boolean; introduction?:string;
 };
 export type Catalog = { version: 1; months: string[]; sources: Source[] };
 
@@ -63,7 +63,7 @@ export function validateEdition(data: unknown, sources: Source[]): asserts data 
     !!data.introduction.trim() && data.introduction.length<=320,"Invalid insight introduction");
   monthKey(data.month);
   check(data.sample === undefined || typeof data.sample === "boolean", "Invalid sample flag");
-  if (data.reportUrl !== "reports/" + data.month + ".pdf") url(data.reportUrl);
+  if (data.reportUrl !== undefined && data.reportUrl !== "reports/" + data.month + ".pdf") url(data.reportUrl);
   check(Array.isArray(data.items) && data.items.length, "Empty edition");
   const ids = new Map<string, unknown>();
   for (const row of data.items) {

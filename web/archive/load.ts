@@ -1,0 +1,76 @@
+import type {Archive,ArchiveIndex,Entry,Issue,LazyArchive,Profile,Selections} from "../../contracts/archive.ts";
+
+export async function packed(path:string) {
+  const response=await fetch(path);
+  if(!response.ok||!response.body)throw Error("Archive file unavailable");
+  const stream=response.body.pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream).json();
+}
+
+export function openArchive(index:ArchiveIndex) {
+  const issues:Issue[]=index.editions.map(d=>({...d,items:[],sources:[]}));
+  const data:Archive={issues,events:[]};
+  const byId=new Map(issues.map(d=>[d.issue,d]));
+  const positions=new Map<Entry,number>();
+  const entries=index.rows.map(([edition,ref,org,date],i)=>{
+    const [source,country]=index.sources[org];
+    const d=issues[edition];
+    const item:Entry={issue:d.issue,ref:"u"+ref,source,country,date:date||undefined,kind:"updates",page:0,endPage:0,
+      title:"",text:"",host:"",dateLabel:"",category:"",metrics:[],urls:[]};
+    d.items.push(item);positions.set(item,i);return item;
+  });
+  function fill(offset:number,items:Entry[]) {
+    if(items.length!==Math.min(15,entries.length-offset))throw Error("Incomplete archive page");
+    for(const [i,item] of items.entries()){
+      const e=entries[i+offset];
+      if(item.issue!==e.issue||item.ref!==e.ref||e.source!==item.source||item.kind!=="updates")
+        throw Error("Archive page does not match the index");
+      Object.assign(e,item);
+    }
+  }
+  fill(0,index.first);
+  // Deduplicate in-flight reads as well as completed requests. Reject stale
+  // or corrupt payloads without caching the failure.
+  const cache=new Map<string,Promise<void>>();
+  function once<T>(key:string,apply:(data:T)=>void){
+    let pending=cache.get(key);
+    if(!pending) {
+      const file=index.files[key];
+      if(!file||!/^[a-z0-9-]+\.bin$/.test(file))throw Error("Missing archive file");
+      pending=packed("data/archive/"+file).then(apply).catch(err=>{cache.delete(key);throw err;});
+      cache.set(key,pending);
+    }
+    return pending;
+  }
+  const searchText:string[]=[];
+  const dates=()=>once<Entry[][]>("dates",groups=>{
+    data.events=groups.map(versions=>({versions,latest:versions.at(-1)!}));
+    for(const row of groups.flat())byId.get(row.issue)!.items.push(row);
+  });
+  const lazy:LazyArchive={
+    async prepare(view,id){
+      if(view==="summary")await once<Entry[]>("summary-"+id,rows=>{byId.get(id)!.items.push(...rows);});
+      if(view==="dates")await dates();
+      if(view==="sources")await Promise.all([dates(),once<Profile[]>("sources",list=>{
+        for(const p of list)byId.get(p.issue)!.sources.push(p);
+      })]);
+      if(view==="insight")await once<Selections>("insight",selection=>{
+        data.briefings=selection.briefings;
+        data.highlights=new Map(selection.entries.map(x=>[x.issue+"/"+x.ref,x]));
+      });
+    },
+    async search(issue){
+      const scope=issue?[byId.get(issue)!]:issues;
+      await Promise.all(scope.map(d=>once<[number,string][]>("search-"+d.issue,rows=>{
+        for(const [i,text] of rows)searchText[i]=text;
+      })));
+    },
+    searchable(entry){return searchText[positions.get(entry)!]??"";},
+    async page(items){
+      const pages=new Set(items.map(item=>Math.floor(positions.get(item)!/15)));
+      pages.delete(0);
+      await Promise.all([...pages].map(n=>once<Entry[]>("page-"+n,rows=>fill(n*15,rows))));
+    }
+  };
+  return {data,lazy};
+}

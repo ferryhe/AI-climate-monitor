@@ -64,6 +64,10 @@ aside{display:flex;flex-direction:column;gap:16px}
 .cover:before{content:"CLIMATE";font-size:9px;font-weight:700;position:absolute;top:8px;left:7px;color:white;letter-spacing:1px}
 #download{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;color:white;background:var(--accent);padding:10px;border-radius:8px;font-size:14px}
 #download:hover{background:#104e43;text-decoration:none}
+#download[aria-disabled="true"]{background:#edf3f3;color:#516969;cursor:default;font-weight:600;border:1px dashed #bfd2d1;padding:9px}
+#download[aria-disabled="true"] svg{display:none}
+.coverage[aria-busy="true"] .map-stage::before{content:"Loading globe…";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px}
+.coverage[aria-busy="true"] .map-controls{visibility:hidden}
 .matching{flex:1;display:flex;flex-direction:column}
 #matched{background:var(--soft);color:var(--accent);border-radius:20px;font-weight:700;padding:1px 9px}
 #publishers{padding:4px 12px;max-height:260px;overflow:auto}

@@ -18,7 +18,17 @@ npm run preview
 
 Open [the local preview](http://127.0.0.1:8766/). Setup creates sibling folders and a local password file. It copies each generic task guide into `../local-skills/climate-*/SKILL.md` only when missing. Compare a customized copy against the corresponding toolkit template when upgrading.
 
-The initial January and March 2025 editions are historical demonstrations. Each PDF is an original digest of the linked public materials. No private input report is needed. The map counts records by publisher location, including the publisher of an event announcement. It does not infer the affected country or venue. ZZ covers global or unclassified organizations and remains filterable outside the map. Country shading preserves the alternatives available after keyword and source filters. The list and matching publishers also honor the selected country. The directory covers the entire catalogue.
+The site uses a multi-edition catalogue. Historical demonstration data lives in tests/fixtures. The map counts records by publisher location, including the publisher of an event announcement. ZZ covers global or unclassified organizations and remains filterable outside the map. Country shading preserves the alternatives available after keyword and source filters. The list and matching publishers also honor the selected country.
+
+## Publish cleared display records without PDFs
+
+Use version 2 for multiple editions in one month. Keep the offline review page, attachments, mail records, PostgreSQL receipts and source hashes local. Only proceed with explicit clearance covering the exact extracted records, including overview text, source profiles, date history and AI Insight. Approval of one batch does not cover future reports.
+
+1. Run `npm run monitor -- public-archive <review-folder>` to calculate the proposed display revision and ordered list of PDF hashes locally. Check the list against the reviewed batch.
+2. Once cleared, keep the matching JSON object in `public-display-approval.json` in the same private review folder. Run `npm run monitor -- public-archive <review-folder> <revision>`. The command verifies the document list, scope and content digest and stages only display fields in a new local export directory.
+3. On a branch, replace `docs/data/catalog.json` and the matching `docs/data/archive` files with the staged set. Remove obsolete chunks, keep the globe files and inspect the decoded output. Make sure no private PDF, local path, credential or review link is present. Run the checks above and use a pull request.
+
+The catalogue holds the first 15 updates and scope keys. Filenames in the archive carry content hashes. The browser decompresses gzip payloads using DecompressionStream. Only the selected summary and requested pages are needed to browse records. Full-text search loads the relevant edition indexes on first use. The PDF control displays “Not provided” for all editions in this format.
 
 ## Set up local PostgreSQL
 
@@ -176,9 +186,11 @@ Set the main summary item's `section` to `overview`. Give the other items sectio
 npm run monitor -- insight ../local-information/review/edition.json
 ```
 
-The command separates dates and reports for the local AI editor. The climate-insight task selects evidence, explains the actuarial decision and writes the insight array. Each entry needs a target item ID and a reason. The command does not call a hosted model. Check every recommendation before approval. To inspect the sample without PostgreSQL use `npm run monitor -- insight docs/data/months/2025-03.json docs/data/catalog.json`.
+The command separates dates and reports for the local AI editor. Each selection needs a target item ID and a reason. Check every recommendation before approval. To inspect the sample without PostgreSQL use `npm run monitor -- insight tests/fixtures/months/2025-03.json tests/fixtures/catalog.json`.
 
-## Review and publish
+## Review and publish a single-edition-per-month catalogue (version 1)
+
+This older workflow replaces the multi-edition catalogue if deployed. Omit `reportUrl` to disable downloads.
 
 1. Review the full month and verify publication rights for every claim, source URL and download. The monthly report may use an approved HTTPS URL or `reports/YYYY-MM.pdf` under docs. For a remote file, the host controls whether a browser downloads or opens it.
 2. Run `npm run monitor -- submit <edition.json>`. Record the returned SHA-256 revision. This freezes the edition and referenced source profiles in climate.editions. Query climate.records to inspect the normalized records. A new submission leaves the approved pointer unchanged.

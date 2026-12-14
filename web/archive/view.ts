@@ -1,19 +1,17 @@
-import type {Dashboard} from "./data.ts";
-import type {Original} from "./links.ts";
-import type {Briefing} from "../insight/highlights.ts";
-import type {calendarFilters} from "../../web/events/filters.ts";
-import type {summarySections} from "../../web/summary/sections.ts";
-import type {recordDetails} from "../../web/shared/disclosures.ts";
-import type {mountGlobe,parseCountries} from "../../web/globe/engine.ts";
+import type {Archive,Entry,LazyArchive} from "../../contracts/archive.ts";
+import type {calendarFilters} from "../events/filters.ts";
+import type {summarySections} from "../summary/sections.ts";
+import type {recordDetails} from "../shared/disclosures.ts";
+import type {mountGlobe,parseCountries} from "../globe/engine.ts";
 
-// Runs in the generated offline page. Only the map renderer and local report
-// records are passed in. No requests or browser storage are required.
-export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Record<string,Original>},
-  map:typeof mountGlobe,boundaries:ReturnType<typeof parseCountries>,
-  createCalendar:typeof calendarFilters,sections:typeof summarySections,details:typeof recordDetails) {
+// The offline file injects local records and geometry. Pages supplies lazy
+// readers so the initial list never waits for the globe or another section.
+export function showArchive(data:Archive,
+  map:typeof mountGlobe|undefined,boundaries:ReturnType<typeof parseCountries>|undefined,
+  createCalendar:typeof calendarFilters,sections:typeof summarySections,details:typeof recordDetails,lazy?:LazyArchive) {
   const titles={updates:"Updates",summary:"Executive Summary",dates:"Dates",insight:"AI Insight",sources:"Sources"};
   type View=keyof typeof titles;
-  type Item=Dashboard["issues"][number]["items"][number];
+  type Item=Entry;
   type Row={entry:Item;versions:Item[];reason?:string};
   const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
   const make=<K extends keyof HTMLElementTagNameMap>(tag:K,text="",cls="")=>{
@@ -30,13 +28,15 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
   const month=(s:string)=>new Date(s+"-01").toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
   const issues=data.issues.toReversed();
   const byId=new Map(issues.map(d=>[d.issue,d]));
-  const briefs=new Map(data.briefings?.map(b=>[b.issue,b]));
+  const briefFor=(id:string)=>data.briefings?.find(b=>b.issue===id);
   const calendar=createCalendar(filter);
   const issue=$<HTMLSelectElement>("month"),source=$<HTMLSelectElement>("source");
   const region=$<HTMLSelectElement>("country"),q=$<HTMLInputElement>("query");
   const report=(entry:Item)=>byId.get(entry.issue)!;
-  const original=(entry:Item)=>a(report(entry).label+" · p. "+entry.page+
-    (entry.endPage!==entry.page?"–"+entry.endPage:""),report(entry).pdf+"#page="+entry.page);
+  const original=(entry:Item)=>{
+    const d=report(entry),label=d.label+" · p. "+entry.page+(entry.endPage!==entry.page?"–"+entry.endPage:"");
+    return d.pdf?a(label,d.pdf+"#page="+entry.page):make("small",label);
+  };
   issue.add(new Option("All reports",""));
   for(const d of issues)issue.add(new Option(d.label+" · "+month(d.month),d.issue));
   let view:View="updates",page=1;
@@ -45,9 +45,16 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
   for(const [key,title] of Object.entries(titles))nav.append(a(title,"#"+key));
   function select(code:string){
     if(![...region.options].some(o=>o.value===code))return;
-    region.value=code===region.value?"":code;globe.focus(region.value,"");filter();
+    region.value=code===region.value?"":code;globe?.focus(region.value,"");filter();
   }
-  const globe=map(document.querySelector<SVGSVGElement>("#globe")!,boundaries,country,select);
+  let globe:ReturnType<typeof mountGlobe>|undefined;
+  let coverage=new Map<string,number>();
+  function attachGlobe(mount:typeof mountGlobe,geo:ReturnType<typeof parseCountries>){
+    globe=mount(document.querySelector<SVGSVGElement>("#globe")!,geo,country,select);
+    globe.setCoverage(coverage,region.value);
+    if(region.value)globe.focus(region.value,"");
+  }
+  if(map&&boundaries)attachGlobe(map,boundaries);
   const pick=(name:string)=>{source.value=name===source.value?"":name;filter();};
   function counts(list:Row[],key:"country"|"source") {
     const result=new Map<string,number>();
@@ -68,13 +75,18 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
       if(e.category)left.append(make("span",e.category,"badge"));
       if(/SUPERSEDED|EXPIRED/.test(e.dateLabel))article.className="withdrawn";
     }
-    const evidence=data.links?.[e.issue+"/"+e.ref];
+    const evidence=data.links?.[e.issue+"/"+e.ref]??(e.urls.length?
+      {url:e.urls[0],via:e.via??"Original source",printed:undefined}:undefined);
     if(view==="sources")body.append(make("h3",e.title));
     else if(!summary) {
-      const label=evidence?.via??"Report PDF · p. "+e.page;
-      const title=a(e.title+" ↗",evidence?.url??original(e).getAttribute("href")!);
-      title.target="_blank";title.rel="noopener noreferrer";title.title=label;
-      const h=make("h3");h.append(title);body.append(h);
+      const href=evidence?.url??original(e).getAttribute("href");
+      const label=evidence?.via??(href?"Report PDF · p. "+e.page:"Source link not provided");
+      const h=make("h3");
+      if(href){
+        const title=a(e.title+" ↗",href);
+        title.target="_blank";title.rel="noopener noreferrer";title.title=label;h.append(title);
+      }else h.textContent=e.title;
+      body.append(h);
       if(label!=="Original source")body.append(make("small",label));
     }
     if(view==="updates"||view==="dates"){
@@ -116,13 +128,21 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
     article.append(left,body,right);
     return article;
   }
-  function filter(){page=1;draw();}
+  let sequence=0,preparing=false;
+  function fail(id:number){
+    if(id!==sequence)return;
+    $("results").removeAttribute("aria-busy");
+    $("error").textContent="Could not load this section. Reset filters to retry.";
+    $("error").hidden=false;
+    $("rows").replaceChildren();$("pages").replaceChildren();
+  }
+  function filter(){page=1;if(!preparing)void draw();}
   function showBriefings(hits:Row[]) {
     for(const d of issues){
       const entries=hits.filter(r=>r.entry.issue===d.issue);
       if(!entries.length)continue;
       const intro=make("div","","edition-note");
-      intro.append(make("h3",d.label+" · "+month(d.month)),make("p",briefs.get(d.issue)!.introduction));
+      intro.append(make("h3",d.label+" · "+month(d.month)),make("p",briefFor(d.issue)!.introduction));
       $("rows").append(intro);
       for(const [kind,label] of [["events","Dates to watch"],["updates","Major updates"]]){
         const list=entries.filter(r=>r.entry.kind===kind);
@@ -130,15 +150,23 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
       }
     }
   }
-  function draw(){
+  async function draw(){
+    const id=++sequence;
+    $("error").hidden=true;
     const term=q.value.trim().toLowerCase();
+    if(lazy&&view==="updates"&&term){
+      try{await lazy.search(issue.value);}catch{fail(id);return;}
+      if(id!==sequence)return;
+    }
     const include=calendar.predicate();
     const matches=rows.filter(row=>(view!=="dates"||include(row.entry))&&(!source.value||row.entry.source===source.value) && (!term||
       (issue.value?[row.entry]:row.versions).some(e=>[e.title,e.text,e.source,e.host,e.citation,e.dateLabel,e.category,
-        e.labels,row.reason,view==="insight"?briefs.get(e.issue)?.introduction:"",...e.metrics.map(m=>m.value+" "+m.label),country(e.country),report(e).label].join(" ").toLowerCase().includes(term))));
+        e.labels,row.reason,view==="insight"?briefFor(e.issue)?.introduction:"",...e.metrics.map(m=>m.value+" "+m.label),country(e.country),report(e).label,
+        view==="updates"?lazy?.searchable(e):""].join(" ").toLowerCase().includes(term))));
     const hits=matches.filter(r=>!region.value||r.entry.country===region.value);
     const places=counts(matches,"country"),publishers=counts(hits,"source");
-    globe.setCoverage(new Map([...places].filter(([k])=>k!=="ZZ")),region.value);
+    coverage=new Map([...places].filter(([k])=>k!=="ZZ"));
+    globe?.setCoverage(coverage,region.value);
     $("map-count").textContent=region.value?country(region.value):"All locations";
     $("locations").replaceChildren(...[...places].slice(0,4).map(([key,count])=>{
       const b=button(country(key),()=>select(key),region.value===key);b.append(make("b",String(count)));return b;
@@ -162,6 +190,13 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
     const size=isText?Math.max(1,hits.length):15;
     const last=Math.max(1,Math.ceil(hits.length/size));
     page=Math.min(last,page);
+    const slice=hits.slice((page-1)*size,page*size);
+    if(view==="updates"&&lazy){
+      $("results").setAttribute("aria-busy","true");
+      try{await lazy.page(slice.map(r=>r.entry));}catch{fail(id);return;}
+      if(id!==sequence)return;
+    }
+    $("results").removeAttribute("aria-busy");
     $("rows").replaceChildren();
     if(!hits.length)$("rows").append(view==="dates"?calendar.empty():make("p",
       view==="insight"&&!rows.length?"No highlights have been prepared for this selection.":"No matching records. Try a different report or reset filters.","empty"));
@@ -173,7 +208,7 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
           return article;
         },!!term));
     }else if(view==="insight")showBriefings(hits);
-    else $("rows").append(...hits.slice((page-1)*size,page*size).map(showRecord));
+    else $("rows").append(...slice.map(showRecord));
     $("pages").replaceChildren();
     if(last>1) {
       const turn=(step:number)=>{
@@ -183,12 +218,13 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
       $("pages").append(turn(-1),make("span",page+" / "+last),turn(1));
     }
   }
-  function rebuild(){
+  async function rebuild(){
+    const id=++sequence;
+    preparing=true;
     issue.options[0]!.hidden=issue.options[0]!.disabled=view==="summary";
     if(view==="summary"&&!issue.value)issue.value=issues[0]!.issue;
     const selected=issue.value?[byId.get(issue.value)!]:issues;
     const current=selected[0];
-    const items=selected.flatMap(d=>d.items);
     const text=view==="summary"||view==="insight";
     document.body.dataset.view=view;
     document.body.classList.toggle("reading",text);
@@ -205,9 +241,25 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
       sources:"Publishers and calendar hosts across the selected reports."
     }[view];
     $("edition").textContent=current.label;
-    $("sample").textContent=month(current.month)+" · Private";
+    $("sample").textContent=month(current.month)+(lazy?"":" · Private");
     document.querySelector(".report h3")!.textContent=issue.value?"Selected report":"Latest report";
-    const link=$<HTMLAnchorElement>("download");link.href=current.pdf;link.download="";
+    const link=$<HTMLAnchorElement>("download");
+    if(current.pdf){
+      link.href=current.pdf;link.download="";link.removeAttribute("aria-disabled");
+      link.querySelector("span")!.textContent="Download PDF";
+    }else{
+      link.removeAttribute("href");link.removeAttribute("download");link.setAttribute("aria-disabled","true");
+      link.setAttribute("aria-label","PDF not provided");link.querySelector("span")!.textContent="Not provided";
+    }
+    if(lazy){
+      $("results").setAttribute("aria-busy","true");
+      $("pages").replaceChildren();$("rows").replaceChildren();
+      $("count").textContent="Loading…";
+      try{await lazy.prepare(view,current.issue);}catch{fail(id);return;}
+      if(id!==sequence)return;
+    }
+    preparing=false;
+    const items=selected.flatMap(d=>d.items);
     if(view==="dates") {
       rows=data.events.flatMap(({latest,versions})=>{
         const entry=issue.value?versions.find(v=>v.issue===issue.value):latest;
@@ -216,10 +268,10 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
         a.entry.dateLabel.localeCompare(b.entry.dateLabel)||a.entry.title.localeCompare(b.entry.title));
     } else if(view==="insight"){
       rows=selected.flatMap(d=>{
-        const brief=briefs.get(d.issue);
+        const brief=briefFor(d.issue);
         if(!brief)return [];
         return [...brief.dates,...brief.updates].map(p=>{
-          const entry=d.items.find(i=>i.ref===p.ref)!;
+          const entry=data.highlights?.get(d.issue+"/"+p.ref)??d.items.find(i=>i.ref===p.ref)!;
           return {entry,versions:[entry],reason:p.reason};
         });
       });
@@ -249,7 +301,7 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
       else q.value=pendingSource;
       pendingSource="";
     }
-    globe.focus("","");filter();
+    globe?.focus("","");filter();
   }
   let pendingSource="";
   let lastSelection="";
@@ -262,8 +314,13 @@ export function showArchive(data:Dashboard & {briefings?:Briefing[];links?:Recor
     view=Object.hasOwn(titles,hash)?hash as View:hash==="events"?"dates":"updates";
     q.value="";rebuild();
   }
-  issue.onchange=rebuild;source.onchange=filter;q.oninput=filter;
-  region.onchange=()=>{globe.focus(region.value,"");filter();};
+  let typing:number|undefined;
+  issue.onchange=rebuild;source.onchange=filter;q.oninput=()=>{
+    window.clearTimeout(typing);
+    if(lazy&&q.value)typing=window.setTimeout(filter,150);else filter();
+  };
+  region.onchange=()=>{globe?.focus(region.value,"");filter();};
   $("reset").onclick=()=>{calendar.reset();issue.value=q.value="";rebuild();};
   window.addEventListener("hashchange",route);route();
+  return attachGlobe;
 }
