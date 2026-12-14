@@ -1,3 +1,4 @@
+import { recordDetails } from "./disclosures.js";
 export const $ = (selector) => document.querySelector(selector);
 export function el(tag, text = "", cls = "") {
     const node = document.createElement(tag);
@@ -30,10 +31,8 @@ export function card(row, label) {
     original.rel = "noopener noreferrer";
     heading.append(original);
     body.append(heading);
-    if (item?.kind === "updates" && !reason) {
-        const details = el("details", "", "description");
-        details.append(el("summary", "Details"), el("p", item.text));
-        body.append(details);
+    if ((item?.kind === "updates" || item?.kind === "events") && !reason) {
+        recordDetails(body, item.text, [item.url]);
     }
     else if (item)
         body.append(el("p", reason ?? item.text));

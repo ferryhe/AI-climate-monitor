@@ -1,8 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {inPeriod,localDay} from "../web/events/filters.ts";
+import {evidenceUrls} from "../web/shared/disclosures.ts";
 import {checkHighlights,shortlist} from "../toolkit/insight/highlights.ts";
 import type {Dashboard} from "../toolkit/dashboard/data.ts";
+
+test("Source evidence shows each distinct web link once in report order",()=>{
+  const first="https://example.org/notice.pdf",second=first+"#page=3";
+  assert.deepEqual(evidenceUrls([first," https://EXAMPLE.org:443/notice.pdf ",second,first,
+    "javascript:alert(1)","https://guest:password@example.org","https://","file:///private"]),[first,second]);
+});
 
 test("Calendar includes the local day and active ranges while isolating uncertain dates",()=>{
   const day=localDay(new Date(2025,2,1,23,59));
