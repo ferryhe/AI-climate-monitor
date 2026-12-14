@@ -2,7 +2,7 @@ import {join} from "node:path";
 import {validateEdition,validateCatalog} from "../contracts/index.ts";
 import {approve,saveIntake,submit} from "./edition/index.ts";
 import {register,registry} from "./registry/index.ts";
-import {convert} from "./pdf/index.ts";
+import {convert,archive} from "./pdf/index.ts";
 import {resolveDraft,type Decision} from "./pdf/resolve.ts";
 import type {Draft} from "./pdf/model.ts";
 import {brief} from "./insight/index.ts";
@@ -20,6 +20,7 @@ const tasks:Record<string,()=>unknown>={
   backup,
   registry:()=>args.length ? register(read(arg(0))) : registry(),
   pdf:()=>{convert(arg(0),arg(1));},
+  archive:()=>archive(arg(0)),
   intake:()=>saveIntake(read(arg(0)) as Draft),
   resolve:()=>{
     const edition=resolveDraft(read(arg(0)) as Draft,read(arg(1)) as Decision,registry());

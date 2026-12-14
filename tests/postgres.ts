@@ -17,9 +17,11 @@ const profile={id:"demo",name:"Example",country:"ZZ",url:"https://example.org/"}
 register([profile]);register([profile]);
 assert.deepEqual(registry(),[profile]);
 const draft={sha256:"c".repeat(64),month:"2025-04",restricted:true,pages:1,pageLinks:{},
+  sources:{publishers:[{ref:"publisher-1",name:"Local only"}],coverage:[{ref:"registry-1",name:"Quiet source"}]},
   candidates:[{ref:"u1",title:"Private",kind:"updates" as const,text:"Confidential",page:1}]};
 saveIntake(draft);saveIntake(draft);
 assert.equal(sql("SELECT count(*) FROM climate.candidates;"),"1");
+assert.equal(sql("SELECT count(*) FROM climate.intake_sources;"),"2");
 const edition={month:"2025-04",reportUrl:"https://example.org/monthly.pdf",items:[
   {id:"r1",kind:"events",title:"Meeting",sourceId:"demo",text:"Evidence",date:"2025-05-10",url:profile.url}
 ],insight:[{target:"r1",reason:"Check timing."}]};

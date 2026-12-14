@@ -55,17 +55,50 @@ An existing ID updates that profile. Missing IDs in a batch remain untouched. Ch
 npm run monitor -- pdf ../local-information/inbox/report.pdf 2026-10
 ```
 
-PDF conversion needs Poppler's pdftotext and pdfinfo. It can run offline without PostgreSQL. It creates pages.txt and a fingerprinted draft under `../local-information/review/<month>/<pdf-sha256>/`. Keep the original PDF in the inbox. Use the printed draft path below.
+The offline converter supports the monthly and numbered committee report layouts. Use Poppler's pdftotext and pdfinfo, plus Python 3 with pypdf for PDF link rectangles. The parsing, reconciliation and review pages use TypeScript. Set CLIMATE_PYTHON to the interpreter path if needed. Python with pypdf 6.10.2 was tested. PostgreSQL is optional for conversion.
+
+Keep each original PDF in the private inbox. Use the month at the end of the reporting period. Each run writes to `../local-information/review/<month>/<pdf-sha256>/<output-hash>/`. A matching run verifies and reuses identical files. Changed outputs get a separate directory. The private review.html opens offline with search and links to the original pages. It includes separate entries for publisher narratives, appendix coverage rows and publication references. The archive counts distinct reconciled source names.
+
+| File | Content |
+| --- | --- |
+| sources.json | Coverage, publisher sections, links to update references and any publication index |
+| updates.json | Complete updates, original labels, citations, page references and supplementary material |
+| dates.json | Calendar rows, date qualifiers, hosts, relevance, context and additional mentions |
+| executive-summary.json | All summary sections including unnumbered text |
+| pages.txt and evidence.json | Full layout text, original word positions, line and section references, link rectangles and destinations |
+| validation.json and checksums.json | Cover checks, counts, ambiguous date references, missing link flags and SHA-256 per output |
+| draft.json | Private database intake with the four parts and review flags |
+
+### Batch conversion
+
+Place selection.json under a private review subfolder. Each entry needs filename and month. Add edition, size, sha256, counts and note when known. Prefer independent counts from the originals. Use the edition value `monthly` for the inaugural format. Keep sender and message provenance in the private manifest. A sample follows.
+
+```json
+[
+  {"filename":"report.pdf","month":"2026-10","edition":"12b",
+   "counts":{"pages":50,"updates":80,"dates":30,"developments":8},
+   "note":"Revision confirmed in the sending thread."}
+]
+```
+
+```powershell
+npm run monitor -- archive ../local-information/review/batch/selection.json
+```
+
+The command checks documents sequentially and returns a versioned HTML index after all checks pass. A duplicate file hash, inconsistent count, missing section or unassigned annotation stops the batch. Previous conversions are preserved. Scanned, rotated and unfamiliar layouts need manual review. A passed structural check does not establish accurate interpretation of each claim or permission to publish.
+
+### Private intake and separate release decisions
+
+Use the printed draft path for local intake.
 
 ```powershell
 $draft = Read-Host 'Paste the draft path'
 npm run monitor -- intake "$draft"
-npm run monitor -- resolve "$draft" ../local-information/review/decision.json
 ```
 
-Intake stores private evidence in climate.intake and exposes individual entries through climate.candidates. The page links are candidates for verification. A link on the same page does not prove which paragraph it supports. The parser recognizes numbered organization updates, an executive overview and numbered findings, and a Key Dates table. Cross-check counts, multi-line titles, page breaks, uncertain dates, publisher IDs and source URLs. Watch for unsupported layouts and scanned pages that require OCR.
+Intake stores private evidence in climate.intake. Run the migration to expose individual entries through climate.candidates and coverage and publisher evidence through climate.intake_sources. The committee converter sets restricted to true. Keep those reports outside the release process. Link rectangles and printed addresses need independent verification.
 
-Resolution is for cleared documents only. It excludes drafts flagged as restricted, including member-distribution notices. Pattern detection cannot establish permission. Keep restricted records in local intake. A decision JSON explicitly selects candidate references. Provide any missing exact dates and use optional title, text and endDate corrections when warranted. Example structure with illustrative values follows.
+Use `npm run monitor -- resolve <draft> <decision>` for separately cleared documents only. It excludes drafts flagged as restricted. A decision JSON explicitly selects candidate references. Provide any missing exact dates and use optional title, text and endDate corrections when warranted. Example structure with illustrative values follows.
 
 ```json
 {

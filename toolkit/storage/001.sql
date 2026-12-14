@@ -45,4 +45,8 @@ CREATE OR REPLACE VIEW climate.candidates AS
   SELECT b.digest, b.document_sha256, b.month, c->>'ref' AS candidate_ref, c->>'kind' AS section,
     (c->>'page')::integer AS report_page, c AS evidence
   FROM climate.intake b CROSS JOIN LATERAL jsonb_array_elements(b.draft->'candidates') c;
+CREATE OR REPLACE VIEW climate.intake_sources AS
+  SELECT b.digest, b.document_sha256, b.month, s.section, row_data->>'ref' AS source_ref, row_data AS evidence
+  FROM climate.intake b CROSS JOIN (VALUES ('coverage'),('publishers')) s(section)
+  CROSS JOIN LATERAL jsonb_array_elements(b.draft->'sources'->s.section) AS data(row_data);
 COMMIT;
