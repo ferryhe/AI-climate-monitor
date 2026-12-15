@@ -1,4 +1,4 @@
-import type {Archive,Entry,LazyArchive} from "../../contracts/archive.ts";
+import type {Archive,DateReview,Entry,LazyArchive} from "../../contracts/archive.ts";
 import type {calendarFilters} from "../events/filters.ts";
 import type {summarySections} from "../summary/sections.ts";
 import type {recordDetails} from "../shared/disclosures.ts";
@@ -11,7 +11,7 @@ export function showArchive(data:Archive,
   createCalendar:typeof calendarFilters,sections:typeof summarySections,details:typeof recordDetails,lazy?:LazyArchive) {
   const titles={updates:"Updates",summary:"Executive Summary",dates:"Dates",insight:"AI Insight",sources:"Sources"};
   type View=keyof typeof titles;
-  type Item=Entry;
+  type Item=Entry & {windows?:string[];review?:DateReview;section?:string;status?:string};
   type Row={entry:Item;versions:Item[];reason?:string};
   const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
   const make=<K extends keyof HTMLElementTagNameMap>(tag:K,text="",cls="")=>{
@@ -28,10 +28,50 @@ export function showArchive(data:Archive,
   const month=(s:string)=>new Date(s+"-01").toLocaleDateString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"});
   const issues=data.issues.toReversed();
   const byId=new Map(issues.map(d=>[d.issue,d]));
-  const briefFor=(id:string)=>data.briefings?.find(b=>b.issue===id);
+  const mode=make("select"),modeLabel=make("label","AI Insight source","insight-source");
+  mode.add(new Option("Imported summary","imported"));
+  mode.add(new Option("Auto-generated","generated"));
+  modeLabel.append(mode);
+  modeLabel.hidden=true;
+  $("query").parentElement!.before(modeLabel);
+  const companionFor=(id:string)=>mode.value==="imported"?data.companions?.find(c=>c.issue===id):undefined;
+  const briefFor=(id:string)=>companionFor(id)??data.briefings?.find(b=>b.issue===id);
   const calendar=createCalendar(filter);
   const issue=$<HTMLSelectElement>("month"),source=$<HTMLSelectElement>("source");
   const region=$<HTMLSelectElement>("country"),q=$<HTMLInputElement>("query");
+  const dateTools=make("div","","date-tools panel"),switcher=make("div","","date-switch"),buckets=make("div","","date-buckets");
+  const status=make("select"),statusLabel=make("label","Status");
+  statusLabel.append(status);
+  dateTools.hidden=statusLabel.hidden=true;
+  dateTools.append(switcher,buckets);
+  document.querySelector(".explorer")!.before(dateTools);
+  calendar.type.parentElement!.before(statusLabel);
+  const dateModes=["Curated","Original"];
+  const sectionsByName={upcoming:"Upcoming",watch:"Watchlist",history:"History",all:"All dates"};
+  let curated=true,bucket="upcoming";
+  const saved=new Map<boolean,string[]>();
+  const controls=[issue,calendar.period,calendar.type,status,q,source,region];
+  for(const [i,name] of dateModes.entries())switcher.append(button(name,async()=>{
+    if(curated===(i===0))return;
+    saved.set(curated,controls.map(c=>c.value));
+    curated=i===0;
+    const state=saved.get(curated)??["","upcoming","","","","",""];
+    issue.value=state[0];
+    await rebuild();
+    controls.forEach((c,j)=>c.value=state[j]);
+    globe?.focus(region.value,"");filter();
+  }));
+  for(const [key,name] of Object.entries(sectionsByName)){
+    const b=button(name,()=>{
+      if(key!=="all"&&status.value&&!rows.some(r=>r.entry.section===key&&r.entry.status===status.value))status.value="";
+      bucket=key;filter();
+    });
+    b.dataset.period=key;b.append(make("b"));buckets.append(b);
+  }
+  status.onchange=()=>{
+    if(status.value&&bucket!=="all")bucket=rows.find(r=>r.entry.status===status.value)?.entry.section??bucket;
+    filter();
+  };
   const report=(entry:Item)=>byId.get(entry.issue)!;
   const original=(entry:Item)=>{
     const d=report(entry),label=d.label+" · p. "+entry.page+(entry.endPage!==entry.page?"–"+entry.endPage:"");
@@ -65,18 +105,25 @@ export function showArchive(data:Archive,
   function showRecord({entry:e,versions,reason}:Row) {
     const article=make("article");
     const left=make("div",e.dateLabel||month(report(e).month),"meta");
+    if(e.windows&&e.date){
+      left.textContent=e.date.slice(0,4)+" · "+e.windows.length+" separate windows";
+      for(const range of e.windows)left.append(make("span",range));
+    }
     const body=make("div"),right=make("div","","publisher");
     const summary=e.kind==="summary";
     if(summary){
       if(e.ref==="overview")article.className="overview";
       left.append(make("span",report(e).label));
     } else {
-      left.append(make("span",country(e.country)));
+      left.append(make("span",(e.review?"Source · ":"")+country(e.country)));
       if(e.category)left.append(make("span",e.category,"badge"));
       if(/SUPERSEDED|EXPIRED/.test(e.dateLabel))article.className="withdrawn";
     }
-    const evidence=data.links?.[e.issue+"/"+e.ref]??(e.urls.length?
+    const publication=e.review?.status==="Published"&&e.review.updates?.[0];
+    const reviewedLink=e.review?.url||(publication?data.links?.[publication]?.url:undefined);
+    const evidence=reviewedLink?{url:reviewedLink,via:"Review source",printed:undefined}:data.links?.[e.issue+"/"+e.ref]??(e.urls.length?
       {url:e.urls[0],via:e.via??"Original source",printed:undefined}:undefined);
+    if(e.status)body.append(make("span",e.status,"date-status "+e.section));
     if(view==="sources")body.append(make("h3",e.title));
     else if(!summary) {
       const href=evidence?.url??original(e).getAttribute("href");
@@ -91,8 +138,17 @@ export function showArchive(data:Archive,
     }
     if(view==="sources")details(body,e.text,[]);
     else if(view==="updates"||view==="dates"){
-      const urls=evidence?.printed??(e.urls.length?e.urls:evidence?[evidence.url]:[]);
-      details(body,e.text,urls);
+      if(e.review?.note)body.append(make("p",e.review.note));
+      for(const key of e.review?.updates??[]){
+        const [id,ref]=key.split("/"),d=byId.get(id)!;
+        const update=d.items.find(x=>x.ref===ref)!;
+        const open=button("View update · "+d.label+" · "+ref,()=>{
+          issue.value=id;pendingUpdate=ref;location.hash="updates";
+        });
+        open.title=update.title||open.textContent!;open.className="date-update";body.append(open);
+      }
+      const urls=reviewedLink?[reviewedLink,...e.urls]:evidence?.printed??(e.urls.length?e.urls:evidence?[evidence.url]:[]);
+      details(body,e.review?.note?"":e.text,urls);
     }else if(reason||e.text)body.append(make("p",reason||e.text));
     if(e.metrics.length){
       const facts=make("div","","facts");
@@ -116,12 +172,12 @@ export function showArchive(data:Archive,
       if(e.host!==e.source)right.append(make("small",e.host));
     }
     right.append(original(e));
-    if(versions.length>1) {
+    if(versions.length>1||e.review) {
       const history=make("details");
-      history.append(make("summary",versions.length+" reports · view history"));
+      history.append(make("summary",versions.length===1?"Original entry":versions.length+" reports · view history"));
       for(const v of versions.toReversed()){
         const part=make("div","","version");
-        part.append(original(v),make("small",v.dateLabel+" · "+v.host),make("strong",v.title),make("p",v.text));
+        part.append(original(v),make("small",v.dateLabel+" · "+v.host+(e.review?" · "+v.category:"")),make("strong",v.title),make("p",v.text));
         history.append(part);
       }
       body.append(history);
@@ -139,15 +195,51 @@ export function showArchive(data:Archive,
   }
   function filter(){page=1;if(!preparing)void draw();}
   function showBriefings(hits:Row[]) {
+    const searching=!!q.value.trim();
+    function chapter(title:string,render:(box:HTMLDetailsElement)=>void,open=searching){
+      const box=make("details","","chapter");
+      box.append(make("summary",title));
+      box.open=open;
+      if(open)render(box);
+      else box.addEventListener("toggle",()=>render(box),{once:true});
+      $("rows").append(box);
+    }
+    function records(title:string,list:Row[],note?:string){
+      if(!list.length)return;
+      chapter(title,box=>{
+        box.append(...list.map(showRecord));
+        if(note)box.append(make("p",note,"edition-note"));
+      });
+    }
     for(const d of issues){
       const entries=hits.filter(r=>r.entry.issue===d.issue);
       if(!entries.length)continue;
       const intro=make("div","","edition-note");
-      intro.append(make("h3",d.label+" · "+month(d.month)),make("p",briefFor(d.issue)!.introduction));
+      const imported=companionFor(d.issue);
+      intro.append(make("h3",d.label+" · "+month(d.month)));
+      if(imported)intro.append(imported.pdf?a("Imported summary · 2 pages ↗",imported.pdf):make("small","Imported summary"));
+      else if(data.companions?.length)intro.append(make("small","Generated highlights"));
+      intro.append(make("h4","In brief"),make("p",briefFor(d.issue)!.introduction));
       $("rows").append(intro);
+      if(imported){
+        for(const section of imported.sections){
+          const list=entries.filter(r=>section.entries.some(p=>p.ref===r.entry.ref));
+          records(section.title,list,section.note);
+        }
+        const decisions=imported.decisions?.filter(p=>entries.some(r=>r.entry.ref===p.ref));
+        if(decisions?.length)chapter("What needs a decision · For review",box=>{
+          for(const {cells:[date,item,host,action]} of decisions){
+            const block=make("div","","edition-note");
+            block.append(make("small",date+" · "+host),make("h3",item),make("p",action));
+            box.append(block);
+          }
+        });
+        if(imported.notice)chapter("Internal use and AI disclaimer",box=>box.append(make("p",imported.notice,"edition-note")),false);
+        continue;
+      }
       for(const [kind,label] of [["events","Dates to watch"],["updates","Major updates"]]){
         const list=entries.filter(r=>r.entry.kind===kind);
-        if(list.length)$("rows").append(make("h3",label,"section-label"),...list.map(showRecord));
+        records(label,list);
       }
     }
   }
@@ -155,16 +247,31 @@ export function showArchive(data:Archive,
     const id=++sequence;
     $("error").hidden=true;
     const term=q.value.trim().toLowerCase();
-    if(lazy&&view==="updates"&&term){
+    const exactUpdate=view==="updates"&&issue.value&&/^u\d+$/.test(term);
+    if(lazy&&view==="updates"&&term&&!exactUpdate){
       try{await lazy.search(issue.value);}catch{fail(id);return;}
       if(id!==sequence)return;
     }
     const include=calendar.predicate();
-    const matches=rows.filter(row=>(view!=="dates"||include(row.entry))&&(!source.value||row.entry.source===source.value) && (!term||
-      (issue.value?[row.entry]:row.versions).some(e=>[e.title,e.text,e.source,e.host,e.citation,e.dateLabel,e.category,
+    const edited=view==="dates"&&curated;
+    const filtered=rows.filter(row=>(view!=="dates"||(edited?
+      (!status.value||row.entry.status===status.value)&&(!calendar.type.value||row.entry.category===calendar.type.value)
+      :include(row.entry)))&&(!source.value||row.entry.source===source.value) && (exactUpdate?row.entry.ref===term:!term||
+      (edited?[row.entry,...row.versions]:issue.value?[row.entry]:row.versions).some((e:Item)=>[e.title,e.text,e.source,e.host,e.citation,e.dateLabel,e.category,e.review?.note,e.status,
         e.labels,row.reason,view==="insight"?briefFor(e.issue)?.introduction:"",...e.metrics.map(m=>m.value+" "+m.label),country(e.country),report(e).label,
+        view==="insight"?companionFor(e.issue)?.decisions?.find(p=>p.ref===e.ref)?.cells.join(" "):"",
         view==="updates"?lazy?.searchable(e):""].join(" ").toLowerCase().includes(term))));
-    const hits=matches.filter(r=>!region.value||r.entry.country===region.value);
+    const byRegion=(r:Row)=>!region.value||r.entry.country===region.value;
+    if(edited){
+      const selected=filtered.filter(byRegion);
+      for(const b of buckets.querySelectorAll("button")){
+        b.setAttribute("aria-pressed",String(b.dataset.period===bucket));
+        b.querySelector("b")!.textContent=String(selected.filter(r=>b.dataset.period==="all"||r.entry.section===b.dataset.period).length);
+      }
+    }
+    const matches=edited&&bucket!=="all"?filtered.filter(r=>r.entry.section===bucket):filtered;
+    const hits=matches.filter(byRegion);
+    if(edited&&bucket==="history")hits.reverse();
     const places=counts(matches,"country"),publishers=counts(hits,"source");
     coverage=new Map([...places].filter(([k])=>k!=="ZZ"));
     globe?.setCoverage(coverage,region.value);
@@ -178,10 +285,11 @@ export function showArchive(data:Archive,
       b.append(make("small",count+(count===1?" match":" matches")));return b;
     }));
     const isText=view==="summary"||view==="insight";
-    const metrics=view==="insight"?[["Reports",new Set(hits.map(r=>r.entry.issue)).size],["Dates",hits.filter(r=>r.entry.kind==="events").length],["Updates",hits.filter(r=>r.entry.kind==="updates").length]]:
-      isText?[["Reports",new Set(hits.map(r=>r.entry.issue)).size],["Key points",hits.filter(r=>r.entry.number).length],["Sections",hits.filter(r=>!r.entry.number).length]]:
+    const metrics=view==="insight"?[["Dates",hits.filter(r=>r.entry.kind==="events").length],["Updates",hits.filter(r=>r.entry.kind==="updates").length]]:
+      isText?[["Key points",hits.filter(r=>r.entry.number).length],["Sections",hits.filter(r=>!r.entry.number).length]]:
       [["Sources",publishers.size],["Locations",new Set(hits.map(r=>r.entry.country).filter(c=>c!=="ZZ")).size],
        [view==="dates"?"Unique dates":view==="sources"?"Profiles":"Updates",hits.length]];
+    if(isText)metrics.unshift(["Total reports",issues.length],["Reports shown",new Set(hits.map(r=>r.entry.issue)).size]);
     $("metrics").replaceChildren(...metrics.map(([label,n])=>{
       const d=make("div");d.append(make("dt",String(label)),make("dd",String(n)));return d;
     }));
@@ -199,7 +307,7 @@ export function showArchive(data:Archive,
     }
     $("results").removeAttribute("aria-busy");
     $("rows").replaceChildren();
-    if(!hits.length)$("rows").append(view==="dates"?calendar.empty():make("p",
+    if(!hits.length)$("rows").append(view==="dates"&&!edited?calendar.empty():make("p",
       view==="insight"&&!rows.length?"No highlights have been prepared for this selection.":"No matching records. Try a different report or reset filters.","empty"));
     else if(view==="summary"){
       $("rows").append(sections(rows,({entry:e})=>({title:numbered(e),overview:e.ref==="overview",development:!!e.number}),
@@ -225,6 +333,7 @@ export function showArchive(data:Archive,
     issue.options[0]!.hidden=issue.options[0]!.disabled=view==="summary";
     if(view==="summary"&&!issue.value)issue.value=issues[0]!.issue;
     const selected=issue.value?[byId.get(issue.value)!]:issues;
+    modeLabel.hidden=dateTools.hidden=statusLabel.hidden=true;
     const current=selected[0];
     const text=view==="summary"||view==="insight";
     document.body.dataset.view=view;
@@ -260,18 +369,41 @@ export function showArchive(data:Archive,
       if(id!==sequence)return;
     }
     preparing=false;
+    modeLabel.hidden=view!=="insight"||!selected.some(d=>data.companions?.some(c=>c.issue===d.issue));
     const items=selected.flatMap(d=>d.items);
     if(view==="dates") {
+      if(!data.curated)curated=false;
+      dateTools.hidden=!data.curated;
+      buckets.hidden=statusLabel.hidden=!curated;
+      [...switcher.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(curated===(i===0))));
+      if(curated)$("subtitle").textContent="Reviewed "+data.curated!.asOf+" · Latest status for each event in the selected reports.";
+      const today=calendar.localDay();
       rows=data.events.flatMap(({latest,versions})=>{
         const entry=issue.value?versions.find(v=>v.issue===issue.value):latest;
-        return entry?[{entry,versions}]:[];
-      }).sort((a,b)=>(a.entry.date??"z").localeCompare(b.entry.date??"z")||
+        if(!entry)return [];
+        if(curated){
+          const review=data.curated!.entries[latest.issue+"/"+latest.ref];
+          const section=calendar.dateSection(review,today);
+          const status=calendar.dateStatus(review,section);
+          const item:Item={...latest,review,section,status,category:review.category,
+            title:review.title??latest.title,dateLabel:review.dateLabel??latest.dateLabel,
+            date:review.date,endDate:review.endDate,windows:calendar.multipleWindows(review.dateLabel??latest.dateLabel)?.windows};
+          return [{entry:item,versions}];
+        }
+        const span=entry.date?undefined:calendar.multipleWindows(entry.dateLabel);
+        return [{entry:span?{...entry,...span}:entry,versions}];
+      }).sort((a,b)=>dateOrder(a.entry).localeCompare(dateOrder(b.entry))||
         a.entry.dateLabel.localeCompare(b.entry.dateLabel)||a.entry.title.localeCompare(b.entry.title));
+      if(curated){
+        status.replaceChildren(new Option("All statuses",""));
+        for(const s of [...new Set(rows.map(r=>r.entry.status!))].sort())status.add(new Option(s,s));
+      }
     } else if(view==="insight"){
       rows=selected.flatMap(d=>{
         const brief=briefFor(d.issue);
         if(!brief)return [];
-        return [...brief.dates,...brief.updates].map(p=>{
+        const picks="sections" in brief?brief.sections.flatMap(s=>s.entries):[...brief.dates,...brief.updates];
+        return picks.map(p=>{
           const entry=data.highlights?.get(d.issue+"/"+p.ref)??d.items.find(i=>i.ref===p.ref)!;
           return {entry,versions:[entry],reason:p.reason};
         });
@@ -293,6 +425,7 @@ export function showArchive(data:Archive,
       rows=list.map(entry=>({entry,versions:[entry]}));
     }
     calendar.show(view==="dates",rows.map(r=>r.entry));
+    if(view==="dates"&&curated)calendar.period.parentElement!.hidden=true;
     source.replaceChildren(new Option("All sources",""));
     region.replaceChildren(new Option("All locations",""));
     for(const s of [...counts(rows,"source").keys()].sort())source.add(new Option(s,s));
@@ -304,24 +437,33 @@ export function showArchive(data:Archive,
     }
     globe?.focus("","");filter();
   }
-  let pendingSource="";
+  function dateOrder(e:Item){
+    return e.date??e.review?.until??(e.section==="history"?"":"z");
+  }
+  let pendingSource="",pendingUpdate="";
   let lastSelection="";
   function route(){
     const hash=location.hash.slice(1);
     if(hash==="results")return;
-    if(view==="summary")issue.value=lastSelection;
-    if(hash==="summary")lastSelection=issue.value;
+    if(view==="summary"||view==="insight")issue.value=lastSelection;
+    if(hash==="summary"||hash==="insight")lastSelection=issue.value;
+    if(hash==="insight")issue.value=issues[0].issue;
     calendar.reset();
     view=Object.hasOwn(titles,hash)?hash as View:hash==="events"?"dates":"updates";
-    q.value="";rebuild();
+    q.value=pendingUpdate;pendingUpdate="";rebuild();
+    if(q.value)$("results").focus();
   }
   let typing:number|undefined;
+  mode.onchange=()=>{q.value="";rebuild();};
   issue.onchange=rebuild;source.onchange=filter;q.oninput=()=>{
     window.clearTimeout(typing);
     if(lazy&&q.value)typing=window.setTimeout(filter,150);else filter();
   };
   region.onchange=()=>{globe?.focus(region.value,"");filter();};
-  $("reset").onclick=()=>{calendar.reset();issue.value=q.value="";rebuild();};
+  $("reset").onclick=()=>{
+    calendar.reset();if(curated)bucket="upcoming";
+    mode.selectedIndex=0;q.value="";issue.value=view==="insight"?issues[0].issue:"";rebuild();
+  };
   window.addEventListener("hashchange",route);route();
   return attachGlobe;
 }

@@ -9,7 +9,20 @@ export type Profile={name:string;country:string;issue:string;ref:string;page:num
 export type Issue={issue:string;label:string;month:string;items:Entry[];sources:Profile[];pdf?:string};
 type Pick={ref:string;reason:string};
 export type Highlights={issue:string;introduction:string;dates:Pick[];updates:Pick[]};
+export type Companion={
+  issue:string;pdf?:string;introduction:string;notice?:string;
+  sections:{title:string;entries:Pick[];note?:string}[];
+  decisions?:{ref:string;cells:string[]}[];
+};
+export type DateReview={
+  status:"Scheduled"|"Official forecast"|"Estimated"|"Long-term target"|"Unscheduled"|"Published"|"Resolved"|"Superseded"|"Expired";
+  category:string;note?:string;until?:string;date?:string;endDate?:string;dateLabel?:string;
+  title?:string;updates?:string[];url?:string;
+};
+export type DateCollection={asOf:string;entries:Record<string,DateReview>};
 export type Archive={
+  curated?:DateCollection;
+  companions?:Companion[];
   issues:Issue[];events:{versions:Entry[];latest:Entry}[];briefings?:Highlights[];
   highlights?:Map<string,Entry>;
   links?:Record<string,{url:string;via:string;printed?:string[]}>;
@@ -31,4 +44,5 @@ export type ArchiveIndex={
   first:Entry[];
   files:Record<string,string>;
 };
-export type Selections={briefings:Highlights[];entries:Entry[]};
+export type Selections={briefings:Highlights[];entries:Entry[];companions?:PickCompanion[]};
+type PickCompanion=Omit<Companion,"pdf"|"notice"|"decisions">;

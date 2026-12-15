@@ -1,4 +1,4 @@
-import type {Archive,ArchiveIndex,Entry,Issue,LazyArchive,Profile,Selections} from "../../contracts/archive.ts";
+import type {Archive,ArchiveIndex,DateCollection,Entry,Issue,LazyArchive,Profile,Selections} from "../../contracts/archive.ts";
 
 export async function packed(path:string) {
   const response=await fetch(path);
@@ -50,12 +50,14 @@ export function openArchive(index:ArchiveIndex) {
   const lazy:LazyArchive={
     async prepare(view,id){
       if(view==="summary")await once<Entry[]>("summary-"+id,rows=>{byId.get(id)!.items.push(...rows);});
-      if(view==="dates")await dates();
+      if(view==="dates")await Promise.all([dates(),index.files.curated&&
+        once<DateCollection>("curated",rows=>{data.curated=rows;})]);
       if(view==="sources")await Promise.all([dates(),once<Profile[]>("sources",list=>{
         for(const p of list)byId.get(p.issue)!.sources.push(p);
       })]);
       if(view==="insight")await once<Selections>("insight",selection=>{
         data.briefings=selection.briefings;
+        data.companions=selection.companions;
         data.highlights=new Map(selection.entries.map(x=>[x.issue+"/"+x.ref,x]));
       });
     },

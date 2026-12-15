@@ -4,6 +4,9 @@ import {checkout,workspace,digest,format} from "../workspace.ts";
 import {loadBatch,type Dashboard} from "./data.ts";
 import {originals,type Original} from "./links.ts";
 import {readHighlights,type Briefing} from "../insight/highlights.ts";
+import {companions} from "../insight/companion.ts";
+import {curatedDates} from "../events/curated.ts";
+import type {DateCollection} from "../../contracts/archive.ts";
 import ts from "typescript";
 
 const contents=(name:string)=>readFileSync(join(checkout,name),"utf8");
@@ -11,7 +14,7 @@ const inline=(path:string)=>ts.transpileModule(contents(path),{compilerOptions:{
   target:ts.ScriptTarget.ES2023,module:ts.ModuleKind.ESNext
 }}).outputText;
 
-export function render(data:Dashboard & {briefings?:Briefing[];links?:Record<string,Original>}) {
+export function render(data:Dashboard & {briefings?:Briefing[];links?:Record<string,Original>;companions?:ReturnType<typeof companions>;curated?:DateCollection}) {
   // Only type imports are allowed here. Inline the local scripts so file://
   // works without opening a server, hosting PDFs or requesting external APIs.
   const geo=contents("docs/data/country-boundaries.json");
@@ -42,7 +45,8 @@ export function dashboard(folder:string) {
   const {issues,events}=batch.data;
   const output=join(workspace,"Climate-Monitor.html");
   const archive=join(workspace,"Report-Archive.html");
-  const html=render({...batch.data,briefings:readHighlights(batch.folder,batch.data),links:originals(batch)});
+  const curated=existsSync(join(batch.folder,"date-review.json"))?curatedDates(batch).curated:undefined;
+  const html=render({...batch.data,curated,briefings:readHighlights(batch.folder,batch.data),links:originals(batch),companions:companions(batch)});
   const summaryParts=issues.flatMap(i=>i.items.filter(r=>r.kind==="summary")).length;
   const history=events.map(({id,versions,latest,reason})=>({id,reason,latest,versions}));
   const totals={reports:issues.length,updates:issues.flatMap(i=>i.items.filter(r=>r.kind==="updates")).length,

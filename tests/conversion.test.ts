@@ -8,6 +8,8 @@ import {coverage} from "../toolkit/registry/coverage.ts";
 import {publicationIndex} from "../toolkit/registry/report.ts";
 import {deduplicate} from "../toolkit/events/deduplicate.ts";
 import {executive} from "../toolkit/summary/complete.ts";
+import {parseCompanion} from "../toolkit/insight/companion.ts";
+import type {Entry} from "../contracts/archive.ts";
 import type {Layout,Line} from "../toolkit/pdf/layout.ts";
 
 function line(p:number,x:number,y:number,t:string,h=10):Line {
@@ -78,6 +80,44 @@ test("Four parts preserve evidence, repeated headers, a split row and later narr
   assert.deepEqual(r.validation.missingLinks,["u1"]);
   assert.equal(r.evidence.furniture.length,1);
   assert.ok(!reader(r,"report.pdf").includes("<script>sample</script>"));
+});
+
+test("Numbered reports also use larger publisher headings",()=>{
+  const doc=sample();
+  doc.lines.find(l=>l.t==="Sample Council (SC)")!.h=15.635;
+  const label=doc.lines.find(l=>l.t==="2 MAY 2027")!;
+  label.t="IN WINDOW 2 M A Y 2 0 2 7 NEWS";
+  const update=report(doc,"2027-05").updates[0];
+  assert.equal(update.publisherHint,"Sample Council (SC)");
+  assert.equal(update.date,"2027-05-02");
+  label.t="IN WINDOW LISTED 2 MAY 2027 WEBINAR";
+  assert.equal(report(doc,"2027-05").updates[0].date,undefined);
+});
+
+test("Two-page highlights resolve to the main report without creating calendar rows",()=>{
+  const url="https://example.org/notice";
+  const first=["Edition 8 · Reporting period May · Full report: main.pdf","In brief","Overview",
+    "Key events of the period","1. Notice — Read the terms.","Approaching — next 14 days",
+    "1 May 2027 E V E N T Meeting — Council · carried from Ed. 7","Upcoming — 15 days to 3 months"];
+  const second=["1 Jun 2027 EVENT Forum — Council","Beyond 3 months — watch list",
+    "1 Sep 2027 EVENT Summit — Council","What needs a decision"];
+  const doc=layout([...first.map((s,i)=>line(1,40,60+i*10,s)),...second.map((s,i)=>line(2,40,60+i*10,s)),
+    ...["Closes","Item","Host","Decision for the CSC"].map((s,i)=>line(2,40+i*100,120,s)),
+    ...["1 May 2027","Meeting","Council","Attend?"].map((s,i)=>line(2,40+i*100,150,s)),
+    line(2,40,170,"Artificial Intelligence Disclaimer.")]);
+  doc.raw=["Header",...first,"Footer\fHeader",...second,"Footer"].join("\n");
+  doc.annotations.push({page:1,x:40,y:100,right:100,bottom:110,url});
+  doc.lines[4].links=[0];
+  const items=[{kind:"updates",title:"Notice",urls:[url],ref:"u1"},
+    ...["Meeting","Forum","Summit"].map((title,i)=>({kind:"events",ref:"e"+(i+1),title,
+      dateLabel:"1 "+["May","Jun","Sep"][i]+" 2027",category:"EVENT",source:"Council",host:"Council"}))] as Entry[];
+  const result=parseCompanion(doc,"8","main.pdf",items);
+  assert.deepEqual(result.sections.flatMap(s=>s.entries.map(p=>p.ref)),["u1","e1","e2","e3"]);
+  assert.equal(result.decisions[0].ref,"e1");
+  assert.throws(()=>parseCompanion(doc,"7","main.pdf",items),/edition/);
+  assert.throws(()=>parseCompanion(doc,"8","other.pdf",items),/filename/);
+  doc.raw=doc.raw.replace("Forum","Meeting");
+  assert.throws(()=>parseCompanion(doc,"8","main.pdf",items),/Unmatched/);
 });
 
 test("Refuse gaps, broken calendar badges, orphan links and missing boundaries",()=>{

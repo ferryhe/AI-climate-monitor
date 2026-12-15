@@ -112,7 +112,11 @@ Order the manifest from oldest to newest, or include an ISO timestamp in each re
 
 Location keys are exact publisher or host labels. Give aliases a shared name and ISO country. Locations refer to the source organization. Global or unresolved labels default to ZZ. Keep all assignment and review files private.
 
-Repeated dates with matching normalized title, source, date label, day range and category are grouped automatically. To combine renamed or corrected events, add objects to reviewed with a reason and a refs array of `<PDF SHA-256>/<calendar reference>` strings. Check each against the original. Do not merge different deadlines, consultations or meetings just because a date matches. A report can contribute at most one row to a group. All reports shows the latest wording and expandable history. A specific report shows its own version.
+Repeated dates with matching normalized title, source, date label, day range and category are grouped automatically. To combine renamed or corrected events, add objects to reviewed with a reason and a refs array of `<PDF SHA-256>/<calendar reference>` strings. Check each against the original. Do not merge different deadlines, consultations or meetings just because a date matches. A report can contribute at most one row to a group. Original shows the latest wording and expandable history across reports. A specific report shows its own version.
+
+For a reviewed calendar, copy the previous private date-review.json into the new batch and run `npm.cmd run monitor -- curate-dates ../local-information/review/batch`. A missing or incomplete review produces a pending-dates file and stops. Set asOf to the review day and supply one decision in entries per latest document digest and row reference. Use an uppercase activity category and a separate status. Recheck earlier forecasts against new updates. Published needs an actual day, dateLabel, note and matching updates references or a verified HTTPS url. A past date alone establishes no outcome. Supply until with day, month or year precision for forecast windows and long-term targets.
+
+Rerun curate-dates to verify a separate versioned SQLite file. Query the dates view for section_at_review, latest_ref, history and linked_updates. The offline dashboard validates this snapshot and embeds its decisions. Curated shows the latest assessment for events mentioned in the selected reports and recalculates expiry by local day. Batches without a review retain the original-only view. Neither review nor dashboard writes to PostgreSQL.
 
 ```powershell
 npm.cmd run monitor -- dashboard ../local-information/review/batch
@@ -175,6 +179,20 @@ npm run monitor -- dashboard ../local-information/review/batch
 ```
 
 The first command validates every reference and saves a versioned briefing. The second rebuilds the offline page. Neither sends reports to a model or updates PostgreSQL. The dashboard uses published links embedded in the report or printed addresses. For an event missing a link, an optional private `originals.json` maps `<PDF SHA-256>/e1` to a related update such as `<PDF SHA-256>/u3`. Check the relationship manually. The page labels these references, links from another occurrence of the same event, and fallbacks to the original PDF page.
+
+### Import an accompanying two-page summary
+
+In the private selection.json, add a nested `companion` object on the matching main PDF with `filename`, `size` in bytes and `sha256`. Keep both originals in the private inbox. Run these commands after preparing the batch manifest and dashboard settings.
+
+```sh
+npm run monitor -- import-insight ../local-information/review/batch
+npm run monitor -- highlights ../local-information/review/batch
+npm run monitor -- dashboard ../local-information/review/batch
+```
+
+The first command saves a versioned review copy. The offline dashboard reads the same selection and checks the originals again. It offers the imported summary alongside generated highlights and uses the latter for reports without a companion. The main report supplies the calendar and full Executive Summary. Companion rows must match that report. Check the three time windows, omissions, decision table and internal-use notice against both pages. A cleared display export includes the imported introduction and linked sections alongside generated highlights. Attachments, internal decisions and notices stay private. Companion rows do not affect database date counts. When a date review exists, inspect the separate curated display records and their public update references as part of the same approval.
+
+For automatic local extracts, use `{"issue":"<PDF SHA-256>","auto":true}` as that report’s entry in highlight-picks.json. This ranks candidates and takes short excerpts without calling a hosted model. Use the explicit picks format above to retain reviewed AI writing.
 
 ### Public editions
 

@@ -31,12 +31,21 @@ export function candidates(folder:string) {
 }
 const short=(s:unknown,max:number)=>typeof s==="string"&&!!s.trim()&&s.length<=max&&!/[\r\n]/.test(s);
 
-// Store only reviewed editorial choices. Resolve titles, dates and evidence
-// from the exact PDF on every build, never from another monthly edition.
+// Resolve every selection against its own report, including automatic extracts.
 export function checkHighlights(issues:Dashboard["issues"],value:unknown):Briefing[] {
   if(!Array.isArray(value)||value.length!==issues.length)throw Error("Expected one briefing per PDF");
-  return issues.map(({issue,label,items})=>{
-    const brief=value.find(b=>b?.issue===issue);
+  return issues.map(report=>{
+    const {issue,label,items}=report;
+    let brief=value.find(b=>b?.issue===issue);
+    if(brief?.auto===true){
+      const list=shortlist(report);
+      const excerpt=(ref:string,max:number)=>{
+        const text=items.find(x=>x.ref===ref)?.text.replace(/\s+/g," ").trim()??"";
+        return text.length<=max?text:text.slice(0,max-1).replace(/\s+\S*$/,"")+"…";
+      };
+      const picks=(rows:{ref:string}[])=>rows.slice(0,3).map(({ref})=>({ref,reason:excerpt(ref,180)}));
+      brief={introduction:excerpt("overview",240),dates:picks(list.dates),updates:picks(list.updates)};
+    }
     if(!short(brief?.introduction,240))throw Error("Missing or long introduction for "+label);
     const seen=new Set<string>();
     function check(list:Highlight[],kind:"events"|"updates"){

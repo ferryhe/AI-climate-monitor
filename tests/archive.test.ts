@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 import {gunzipSync} from "node:zlib";
 import {digest,read} from "../toolkit/workspace.ts";
-import type {ArchiveIndex,Entry,Selections,Profile} from "../contracts/archive.ts";
+import type {ArchiveIndex,DateCollection,Entry,Selections,Profile} from "../contracts/archive.ts";
 
 const root="docs/data/";
 const index=read(root+"catalog.json") as ArchiveIndex;
@@ -53,6 +53,24 @@ test("Edition summaries, calendar history, sources and briefing targets are comp
   assert.equal(keys.length,new Set(keys).size);
   const profiles=part<Profile[]>("sources");
   const selections=part<Selections>("insight");
+  for(const c of selections.companions??[]){
+    assert.deepEqual(Object.keys(c).sort(),["introduction","issue","sections"]);
+    assert.ok(c.introduction&&c.sections.length);
+    for(const pick of c.sections.flatMap(s=>s.entries))
+      assert.ok(selections.entries.some(e=>e.issue===c.issue&&e.ref===pick.ref));
+  }
+  if(index.files.curated){
+    const {entries}=part<DateCollection>("curated");
+    assert.equal(Object.keys(entries).length,dates.length);
+    const targets=new Set(index.rows.map(([i,r])=>index.editions[i].issue+"/u"+r));
+    for(const versions of dates){
+      const e=versions.at(-1)!;
+      const row=entries[e.issue+"/"+e.ref];
+      assert.ok(row.status&&row.category);
+      for(const key of row.updates??[])assert.ok(targets.has(key));
+      if(row.status==="Published")assert.ok(row.date&&(row.url||row.updates?.length));
+    }
+  }
   assert.equal(new Set(index.editions.map(d=>d.issue)).size,index.editions.length);
   for(const d of index.editions){
     const rows=part<Entry[]>("summary-"+d.issue);

@@ -6,12 +6,15 @@ import {convert,archive} from "./pdf/index.ts";
 import {resolveDraft,type Decision} from "./pdf/resolve.ts";
 import type {Draft} from "./pdf/model.ts";
 import {brief} from "./insight/index.ts";
+import {importInsight} from "./insight/companion.ts";
 import {candidates,highlights} from "./insight/highlights.ts";
 import {backup,migrate,startLocalDatabase} from "./storage/index.ts";
 import {stage} from "./release/index.ts";
 import {local,prepare,read,save,format} from "./workspace.ts";
 import {importBatch} from "./dashboard/database.ts";
 import {dashboard} from "./dashboard/index.ts";
+import {loadBatch} from "./dashboard/data.ts";
+import {curatedDates} from "./events/curated.ts";
 import {publicArchive} from "./release/archive.ts";
 
 const [task,...args]=process.argv.slice(2);
@@ -27,8 +30,13 @@ const tasks:Record<string,()=>unknown>={
   archive:()=>archive(arg(0)),
   "import-batch":()=>importBatch(arg(0)),
   dashboard:()=>dashboard(arg(0)),
+  "curate-dates":()=>{
+    const {output,revision,totals}=curatedDates(loadBatch(arg(0)));
+    return {output,revision,totals};
+  },
   "public-archive":()=>publicArchive(arg(0),args[1]),
   highlights:()=>highlights(arg(0)),
+  "import-insight":()=>importInsight(arg(0)),
   "highlight-candidates":()=>candidates(arg(0)),
   intake:()=>saveIntake(read(arg(0)) as Draft),
   resolve:()=>{

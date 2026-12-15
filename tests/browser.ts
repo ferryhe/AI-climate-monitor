@@ -65,6 +65,11 @@ try {
       await t.locator("#pages button").first().click();await ready();
       assert.equal(files.length,3);
       await nav("summary");await fits();
+      const totals=async()=>{
+        assert.deepEqual((await t.locator("#metrics dt").allTextContents()).slice(0,2),["Total reports","Reports shown"]);
+        assert.deepEqual((await t.locator("#metrics dd").allTextContents()).slice(0,2),[String(catalog.editions.length),"1"]);
+      };
+      await totals();
       assert.equal(await t.locator(".lead[open]").count(),1);
       assert.equal(await t.locator(".development[open]").count(),0);
       assert.equal(files.filter(x=>x.startsWith("summary-")).length,1);
@@ -76,6 +81,24 @@ try {
         }
       }
       await nav("dates");
+      if(catalog.files.curated){
+        await fits();
+        const tabs=t.locator(".date-switch button");
+        assert.equal(await tabs.first().getAttribute("aria-pressed"),"true");
+        const counts=(await t.locator(".date-buckets b").allTextContents()).map(Number);
+        assert.equal(counts[0]+counts[1]+counts[2],counts[3]);
+        if(width===1440){
+          await t.getByRole("combobox",{name:"Status"}).selectOption("Published");
+          assert.equal(await t.locator(".date-buckets [aria-pressed=true]").getAttribute("data-period"),"history");
+          await t.locator("article .date-update").first().click();
+          await t.locator("body[data-view=updates] #results:not([aria-busy])").waitFor();
+          assert.equal(await items.count(),1);
+          assert.ok(await items.locator("h3").innerText());
+          await t.locator("#reset").click();await ready();
+          await nav("dates");
+        }
+        await tabs.last().click();await ready();
+      }
       assert.equal(await t.inputValue("#period"),"upcoming");
       await t.selectOption("#period","all");await ready();
       assert.equal(await items.count(),await t.locator(".description:not([open])").count());
@@ -84,9 +107,36 @@ try {
       assert.ok(await items.count());
       assert.ok((await t.locator(".badge").allTextContents()).every(x=>x==="DEADLINE"));
       await nav("insight");await fits();
-      assert.equal(await t.locator(".edition-note").count(),catalog.editions.length);
+      await totals();
+      const newest=catalog.editions.at(-1)!.issue;
+      assert.equal(await t.inputValue("#month"),newest);
+      assert.deepEqual(await t.locator(".edition-note h4").allTextContents(),["In brief"]);
+      assert.equal(await t.locator(".chapter[open]").count(),0);
+      assert.equal(await t.locator("#rows a[href*='.pdf#page='],#rows a[download]").count(),0);
+      assert.equal(await items.count(),0);
+      const first=t.locator(".chapter").first();
+      await first.locator("summary").click();
+      await items.first().waitFor();
+      const title=await items.first().locator("h3 a").innerText();
+      await first.locator("summary").click();
+      assert.equal(await items.first().isVisible(),false);
+      await t.fill("#query",title.slice(0,20));
+      await items.first().waitFor();
       assert.equal(await items.locator(".description").count(),0);
+      await t.fill("#query","");
+      const mode=t.getByRole("combobox",{name:"AI Insight source"});
+      if(await mode.isVisible()){
+        assert.equal(await mode.inputValue(),"imported");
+        await mode.selectOption("generated");await ready();
+        assert.equal(await t.locator(".chapter").count(),2);
+        await mode.selectOption("imported");await ready();
+      }
+      await t.selectOption("#month","");await ready();
+      assert.equal(await t.locator(".edition-note h4").count(),catalog.editions.length);
+      await t.locator("#reset").click();await ready();
+      assert.equal(await t.inputValue("#month"),newest);
       await nav("sources");await fits();
+      assert.equal(await t.inputValue("#month"),"");
       assert.ok(await items.count());
       assert.equal(await items.locator("details.description:not([open])").count(),await items.count());
       const profile=items.first().locator("details.description");
