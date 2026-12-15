@@ -23,6 +23,7 @@
 .section-source .publisher a{display:inline;margin-left:10px}
 .reading article{grid-template-columns:13% 1fr 15%;line-height:1.65}
 .reading article p{font-size:16px;color:#29474e;white-space:pre-line}
+.summary-links{display:block;font-size:14px;margin:4px 0 14px;overflow-wrap:anywhere}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px;margin:18px 0 6px}
 .facts>div{border-left:2px solid #7fc5af;padding:0 10px;line-height:1.35}
 .facts strong{font-size:24px;color:#106852}

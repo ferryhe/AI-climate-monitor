@@ -73,6 +73,15 @@ try {
       assert.equal(await t.locator(".lead[open]").count(),1);
       assert.equal(await t.locator(".development[open]").count(),0);
       assert.equal(files.filter(x=>x.startsWith("summary-")).length,1);
+      const developments=t.locator(".chapter").filter({has:t.locator(".development")});
+      await developments.locator(":scope > summary").click();
+      await developments.locator(".development > summary").first().click();
+      assert.ok(await developments.locator(".development[open] .summary-links a").first().isVisible());
+      const deadlines=t.locator(".chapter").filter({has:t.locator("summary",{hasText:/time-sensitive items/i})});
+      await deadlines.locator("summary").click();
+      assert.ok(await deadlines.locator("p + .summary-links a").first().isVisible());
+      assert.equal(await t.locator(".lead .summary-links").count(),0);
+      await fits();
       if(width===1440){
         for(const d of catalog.editions){
           await t.selectOption("#month",d.issue);await ready();

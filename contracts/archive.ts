@@ -4,6 +4,7 @@ export type Entry={
   title:string;text:string;host:string;dateLabel:string;date?:string;endDate?:string;
   category:string;number?:number;urls:string[];metrics:{value:string;label:string}[];
   labels?:string;citation?:string;page:number;endPage:number;via?:string;
+  summaryLinks?:{start:number;links:{title:string;url:string;related?:boolean}[]}[];
 };
 export type Profile={name:string;country:string;issue:string;ref:string;page:number;original:string;text:string};
 export type Issue={issue:string;label:string;month:string;items:Entry[];sources:Profile[];pdf?:string};

@@ -3,7 +3,7 @@ import {join} from "node:path";
 import {gzipSync} from "node:zlib";
 import {local,digest,read} from "../workspace.ts";
 import {loadBatch} from "../dashboard/data.ts";
-import {originals} from "../dashboard/links.ts";
+import {linkOriginals} from "../dashboard/links.ts";
 import {readHighlights} from "../insight/highlights.ts";
 import {companions} from "../insight/companion.ts";
 import {curatedDates} from "../events/curated.ts";
@@ -11,13 +11,12 @@ import type {ArchiveIndex,DateCollection,Entry,Profile,Selections} from "../../c
 
 const size=15;
 type Batch=ReturnType<typeof loadBatch>;
-type RecordItem=Batch["data"]["issues"][number]["items"][number];
 
 // Explicitly project the display fields. The local page, original PDFs,
 // file paths, document hashes and extraction metadata are never copied.
 function project(batch:Batch) {
   const {issues,events}=batch.data;
-  const links=originals(batch);
+  const links=linkOriginals(batch);
   const editions=issues.map(d=>({issue:d.month+"-"+d.edition,month:d.month,label:d.label}));
   const ids=new Map(issues.map((d,i)=>[d.issue,editions[i].issue]));
   if(new Set(ids.values()).size!==ids.size||editions.some(d=>!/^20\d\d-\d\d-[a-z0-9-]+$/.test(d.issue)))
@@ -27,12 +26,13 @@ function project(batch:Batch) {
     if(!/^https?:$/.test(u.protocol)||u.username||u.password||/^(localhost|127\.|mail\.google\.com)/.test(u.hostname))throw Error("Unsafe source link");
     return url;
   };
-  const entry=(x:RecordItem):Entry=>{
+  const entry=(x:Entry):Entry=>{
     const link=links[x.issue+"/"+x.ref];
     const urls=link?.printed??(x.urls.length?x.urls:link?[link.url]:[]);
     return {issue:ids.get(x.issue)!,ref:x.ref,kind:x.kind,title:x.title,text:x.text,host:x.host,
       source:x.source,country:x.country,dateLabel:x.dateLabel,date:x.date,endDate:x.endDate,
       category:x.category,number:x.number,urls:[...new Set(urls.map(sourceUrl))],via:link?.via==="Original source"?undefined:link?.via,
+      summaryLinks:x.summaryLinks?.map(({start,links})=>({start,links:links.map(({title,url,related})=>({title,url:sourceUrl(url),related}))})),
       metrics:x.metrics.map(({value,label})=>({value,label})),page:x.page,endPage:x.endPage,labels:x.labels||undefined};
   };
   const updates=issues.toReversed().flatMap(d=>d.items.filter(x=>x.kind==="updates").map(entry))

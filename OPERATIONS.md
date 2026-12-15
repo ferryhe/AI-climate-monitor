@@ -180,6 +180,24 @@ npm run monitor -- dashboard ../local-information/review/batch
 
 The first command validates every reference and saves a versioned briefing. The second rebuilds the offline page. Neither sends reports to a model or updates PostgreSQL. The dashboard uses published links embedded in the report or printed addresses. For an event missing a link, an optional private `originals.json` maps `<PDF SHA-256>/e1` to a related update such as `<PDF SHA-256>/u3`. Check the relationship manually. The page labels these references, links from another occurrence of the same event, and fallbacks to the original PDF page.
 
+### Link the main Executive Summary
+
+After checking Updates and Dates, review each numbered development (including Top Developments) and each Time-Sensitive item. Match the subject, organisation and milestone within the same edition. Check shared dates and items containing several deadlines individually. Check the actual target of any inherited event link. Prefer a specific announcement over a generic page. Leave uncertain matches unlinked.
+
+In the new private batch, carry forward and extend `summary-links.json`. Key each selection by the main PDF SHA-256 and summary reference. Use the exact, unique opening words of each item in reading order, starting at the first character. Include unlinked items with empty `refs`. For example, a time-sensitive section may contain two items on the same day.
+
+```json
+{
+  "<sha256>/s1": [{"start":"The forecasts","refs":["u15","u7"]}],
+  "<sha256>/section-9": [
+    {"start":"14 Jan — webinar","refs":["e16"]},
+    {"start":"14 Jan — release","refs":["e17"]}
+  ]
+}
+```
+
+The dashboard and display export use the record’s embedded links or its primary fallback link. For a verified match from another edition, such as a recording replacing an expired registration page, use the full `<other-sha256>/u7` reference. Without a selection, the original text stays unchanged. Check the expanded sections and the display revision before requesting clearance.
+
 ### Import an accompanying two-page summary
 
 In the private selection.json, add a nested `companion` object on the matching main PDF with `filename`, `size` in bytes and `sha256`. Keep both originals in the private inbox. Run these commands after preparing the batch manifest and dashboard settings.
