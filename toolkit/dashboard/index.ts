@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,existsSync,copyFileSync} from "node:fs";
 import {join} from "node:path";
 import {checkout,workspace,digest,format} from "../workspace.ts";
 import {loadBatch,type Dashboard} from "./data.ts";
-import {originals,type Original} from "./links.ts";
+import {linkOriginals,type Original} from "./links.ts";
 import {readHighlights,type Briefing} from "../insight/highlights.ts";
 import {companions} from "../insight/companion.ts";
 import {curatedDates} from "../events/curated.ts";
@@ -46,7 +46,7 @@ export function dashboard(folder:string) {
   const output=join(workspace,"Climate-Monitor.html");
   const archive=join(workspace,"Report-Archive.html");
   const curated=existsSync(join(batch.folder,"date-review.json"))?curatedDates(batch).curated:undefined;
-  const html=render({...batch.data,curated,briefings:readHighlights(batch.folder,batch.data),links:originals(batch),companions:companions(batch)});
+  const html=render({...batch.data,curated,briefings:readHighlights(batch.folder,batch.data),links:linkOriginals(batch),companions:companions(batch)});
   const summaryParts=issues.flatMap(i=>i.items.filter(r=>r.kind==="summary")).length;
   const history=events.map(({id,versions,latest,reason})=>({id,reason,latest,versions}));
   const totals={reports:issues.length,updates:issues.flatMap(i=>i.items.filter(r=>r.kind==="updates")).length,

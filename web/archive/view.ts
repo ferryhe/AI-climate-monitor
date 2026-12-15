@@ -149,6 +149,23 @@ export function showArchive(data:Archive,
       }
       const urls=reviewedLink?[reviewedLink,...e.urls]:evidence?.printed??(e.urls.length?e.urls:evidence?[evidence.url]:[]);
       details(body,e.review?.note?"":e.text,urls);
+    }else if(summary&&e.summaryLinks?.length){
+      for(const [i,part] of e.summaryLinks.entries()){
+        const text=e.text.slice(part.start,e.summaryLinks[i+1]?.start).trim();
+        body.append(make("p",text));
+        if(!part.links.length)continue;
+        const line=make("small",part.links.length===1?"Source":"Sources","summary-links");
+        const hosts=part.links.map(l=>new URL(l.url).hostname.replace(/^www\./,""));
+        for(const [j,{title,url,related}] of part.links.entries()){
+          const host=hosts[j],repeated=hosts.indexOf(host)!==hosts.lastIndexOf(host);
+          const label=related?"Related · "+title:repeated?host+" ["+(j+1)+"]":host;
+          const link=a(label+" ↗",url);
+          link.title=title;link.setAttribute("aria-label",related?label:label+" — "+title);
+          link.target="_blank";link.rel="noopener noreferrer";
+          line.append(" · ",link);
+        }
+        body.append(line);
+      }
     }else if(reason||e.text)body.append(make("p",reason||e.text));
     if(e.metrics.length){
       const facts=make("div","","facts");
