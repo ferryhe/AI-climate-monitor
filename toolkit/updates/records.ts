@@ -4,7 +4,7 @@ import {intervals} from "../pdf/sections.ts";
 
 function sourceTitle(l:Line,monthly:boolean) {
   if(l.h>=13 && l.x<74 && /cross.cutting watch$/i.test(l.t)) return true;
-  return l.x<74 && (monthly ? l.h>16.5 && l.h<17.5 : l.h>=13 && l.h<15.5);
+  return l.x<74 && (monthly ? l.h>16.5 && l.h<17.5 : l.h>=13 && l.h<16);
 }
 // Only join a wrapped address when it continues in the middle of a path.
 // Keep these as printed evidence, never as verified link annotations.
@@ -66,6 +66,7 @@ export function articles(body:Line[],doc:Layout,monthly:boolean) {
       const label=metadata<0?[]:rows.slice(metadata).filter(l=>l.p===rows[metadata].p && l.y-rows[metadata].y<4);
       const labels=join(label);
       const dateLabel=labels.replace(/^(?:IN WINDOW|OUTSIDE WINDOW|\d{1,2}–\d{1,2} [A-Z]{3}(?= \d{1,2} ))\s+/,"")
+        .replace(/^(\d{1,2}) ([A-Z]) ([A-Z]) ([A-Z]) 2 0 (\d) (\d)\b/,"$1 $2$3$4 20$5$6")
         .split(/\s+·/)[0].match(/^\d{1,2}(?:\s*[–-]\s*\d{1,2})? [A-Za-z]{3,9} 20\d\d\b/)?.[0] ?? labels;
       const values=dates(dateLabel);
       const detail=rows.slice(metadata<0?1:metadata+label.length);

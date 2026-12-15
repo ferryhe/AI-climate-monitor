@@ -55,7 +55,8 @@ export function openArchive(index) {
             if (view === "summary")
                 await once("summary-" + id, rows => { byId.get(id).items.push(...rows); });
             if (view === "dates")
-                await dates();
+                await Promise.all([dates(), index.files.curated &&
+                        once("curated", rows => { data.curated = rows; })]);
             if (view === "sources")
                 await Promise.all([dates(), once("sources", list => {
                         for (const p of list)
@@ -64,6 +65,7 @@ export function openArchive(index) {
             if (view === "insight")
                 await once("insight", selection => {
                     data.briefings = selection.briefings;
+                    data.companions = selection.companions;
                     data.highlights = new Map(selection.entries.map(x => [x.issue + "/" + x.ref, x]));
                 });
         },

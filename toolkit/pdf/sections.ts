@@ -13,7 +13,7 @@ export function splitReport(doc:Layout) {
   const summary=lines.findIndex(l=>l.p>2 && l.h>13 && compact(l.t)==="EXECUTIVESUMMARY");
   const calendar=lines.findIndex((l,i)=>i>summary && l.h>13 && /^KEYDATES/.test(compact(l.t)));
   const body=lines.findIndex((l,i)=>i>calendar && l.h>=13 && l.x<=74 && l.t.length>6 &&
-    (/^Organi[zs]ation Sections/i.test(l.t) || l.h<=15));
+    (/^Organi[zs]ation Sections/i.test(l.t) || l.h<16));
   const appendix=lines.findIndex((l,i)=>i>body && l.h>13 && /^Appendix A\b/i.test(l.t));
   const second=lines.findIndex((l,i)=>i>appendix && l.h>13 && /^Appendix B\b/i.test(l.t));
   if(summary<0 || calendar<0 || body<0 || appendix<0 || second<0 || !expectedSources || (!expectedUpdates && !monthly))
