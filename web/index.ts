@@ -1,23 +1,26 @@
 import "./theme.ts";
+import {installClimateChat} from "./chat.ts";
 import {openArchive,packed} from "./archive/load.ts";
 import {showArchive} from "./archive/view.ts";
 import {calendarFilters} from "./events/filters.ts";
 import {summarySections} from "./summary/sections.ts";
 import {recordDetails} from "./shared/disclosures.ts";
 
+const syncChat=installClimateChat();
+
 async function start(){
   const res=await fetch("data/catalog.json");
   if(!res.ok)throw Error("Archive unavailable");
   const index=await res.json();
   if(index.version===1){
-    await (await import("./monthly.ts")).startMonthly(index);
+    await (await import("./monthly.ts")).startMonthly(index,syncChat);
     return;
   }
   if(index.version!==2)throw Error("Unknown catalog");
   const {data,lazy}=openArchive(index);
   const panel=document.querySelector<HTMLElement>(".coverage")!;
   panel.setAttribute("aria-busy","true");
-  const attach=showArchive(data,undefined,undefined,calendarFilters,summarySections,recordDetails,lazy);
+  const attach=showArchive(data,undefined,undefined,calendarFilters,summarySections,recordDetails,lazy,syncChat);
   // The reader and filters work even if D3 or the geometry fails to load.
   const observer=new IntersectionObserver(records=>{
     if(!records.some(r=>r.isIntersecting))return;
