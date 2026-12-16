@@ -1,6 +1,6 @@
 // The offline file injects local records and geometry. Pages supplies lazy
 // readers so the initial list never waits for the globe or another section.
-export function showArchive(data, map, boundaries, createCalendar, sections, details, lazy) {
+export function showArchive(data, map, boundaries, createCalendar, sections, details, lazy, onEditionChange) {
     const titles = { updates: "Updates", summary: "Executive Summary", dates: "Dates", insight: "AI Insight", sources: "Sources" };
     const $ = (id) => document.getElementById(id);
     const make = (tag, text = "", cls = "") => {
@@ -428,6 +428,7 @@ export function showArchive(data, map, boundaries, createCalendar, sections, det
         issue.options[0].hidden = issue.options[0].disabled = view === "summary";
         if (view === "summary" && !issue.value)
             issue.value = issues[0].issue;
+        onEditionChange?.();
         const selected = issue.value ? [byId.get(issue.value)] : issues;
         modeLabel.hidden = dateTools.hidden = statusLabel.hidden = true;
         const current = selected[0];

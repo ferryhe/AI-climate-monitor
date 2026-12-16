@@ -131,3 +131,38 @@ input, select { background: var(--field); border-color: var(--edge); }
   nav { order: 3; width: 100%; justify-content: space-between; }
   nav a { padding: 10px 0; }
 }
+
+#ask-climate, #ask-climate-status:not(:empty) {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 10;
+}
+#ask-climate {
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 15px;
+  border-radius: 22px;
+  background: var(--accent);
+  color: var(--card);
+  box-shadow: 0 3px 12px #0c181f33;
+}
+#ask-climate:hover:not(:disabled) {
+  color: var(--card);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#ask-climate[aria-expanded="true"] { visibility: hidden; }
+#ask-climate[aria-disabled="true"] { cursor: progress; }
+#ask-climate-status:not(:empty) {
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 54px);
+  max-width: min(16rem, calc(100% - 32px));
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 14px;
+}
+body:has(#ask-climate) { padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 52px); }

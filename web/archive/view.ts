@@ -8,7 +8,7 @@ import type {mountGlobe,parseCountries} from "../globe/engine.ts";
 // readers so the initial list never waits for the globe or another section.
 export function showArchive(data:Archive,
   map:typeof mountGlobe|undefined,boundaries:ReturnType<typeof parseCountries>|undefined,
-  createCalendar:typeof calendarFilters,sections:typeof summarySections,details:typeof recordDetails,lazy?:LazyArchive) {
+  createCalendar:typeof calendarFilters,sections:typeof summarySections,details:typeof recordDetails,lazy?:LazyArchive,onEditionChange?:()=>void) {
   const titles={updates:"Updates",summary:"Executive Summary",dates:"Dates",insight:"AI Insight",sources:"Sources"};
   type View=keyof typeof titles;
   type Item=Entry & {windows?:string[];review?:DateReview;section?:string;status?:string};
@@ -349,6 +349,7 @@ export function showArchive(data:Archive,
     preparing=true;
     issue.options[0]!.hidden=issue.options[0]!.disabled=view==="summary";
     if(view==="summary"&&!issue.value)issue.value=issues[0]!.issue;
+    onEditionChange?.();
     const selected=issue.value?[byId.get(issue.value)!]:issues;
     modeLabel.hidden=dateTools.hidden=statusLabel.hidden=true;
     const current=selected[0];

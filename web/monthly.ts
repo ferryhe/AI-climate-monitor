@@ -199,7 +199,7 @@ function route() {
   view = Object.hasOwn(titles,key) ? key as View : key==="dates" ? "events" : "updates";
   filter();
 }
-export async function startMonthly(data:unknown) {
+export async function startMonthly(data:unknown,onEditionChange:()=>void) {
   validateCatalog(data);
   catalog = data;
   const params = new URLSearchParams(location.search);
@@ -217,7 +217,7 @@ export async function startMonthly(data:unknown) {
   change(source,params.get("source") || "");
   change(region,params.get("country") || "");
   query.value = (params.get("q") || "").slice(0,150);
-  month.onchange = load;
+  month.onchange = () => {onEditionChange();void load();};
   source.onchange = filter;
   region.onchange = () => {globe?.focus(region.value,"");filter();};
   query.oninput = filter;

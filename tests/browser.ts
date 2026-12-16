@@ -48,6 +48,38 @@ try {
       assert.equal(await t.locator("#download").getAttribute("href"),null);
       assert.equal(await items.count(),15);
       assert.deepEqual([...files].sort(),["catalog.json","land.bin"]);
+      await fits();
+      if(width===1440){
+        const capabilities="https://aiclimate.aiforactuaries.org/v1/sites/climate/capabilities";
+        let checks=0;
+        await t.route(capabilities,route=>{checks++;return route.abort();});
+        const launcher=t.getByRole("button",{name:"Ask Climate AI"});
+        const chat=t.locator("ake-chat");
+        assert.equal(await chat.count(),0);
+        assert.equal(checks,0);
+        await launcher.press("Enter");
+        const retry=chat.getByRole("button",{name:"Retry"});
+        await retry.waitFor();
+        assert.match(await chat.getByRole("status").innerText(),/unavailable/i);
+        await chat.locator("#filters dd").getByText("All permitted",{exact:true}).waitFor();
+        await retry.click();
+        await retry.waitFor();
+        assert.equal(checks,2);
+        const id=catalog.editions.at(-1)!.issue;
+        await t.selectOption("#month",id);
+        await chat.locator("#filters dd").getByText(id,{exact:true}).waitFor();
+        await chat.getByRole("dialog",{name:/Public sources beta/}).getByText(/Search public sources only/).waitFor();
+        assert.match(await chat.getByRole("status").innerText(),/unavailable/i);
+        await retry.click();
+        await retry.waitFor();
+        assert.equal(checks,3);
+        await chat.getByRole("button",{name:"Close chat"}).press("Escape");
+        await launcher.waitFor();
+        assert.ok(await launcher.evaluate(button=>button===document.activeElement));
+        await t.selectOption("#month","");
+        await ready();
+        await t.unroute(capabilities);
+      }
       const peer=t.getByRole("link",{name:"Open Actuarial AI Monitor"});
       assert.equal(await peer.getAttribute("href"),"https://ferryhe.github.io/AI-Actuarial-CaseStudy/");
       assert.ok(await peer.isVisible());
@@ -103,7 +135,7 @@ try {
           await t.locator("body[data-view=updates] #results:not([aria-busy])").waitFor();
           assert.equal(await items.count(),1);
           assert.ok(await items.locator("h3").innerText());
-          await t.locator("#reset").click();await ready();
+          await t.locator("main #reset").click();await ready();
           await nav("dates");
         }
         await tabs.last().click();await ready();
@@ -142,7 +174,7 @@ try {
       }
       await t.selectOption("#month","");await ready();
       assert.equal(await t.locator(".edition-note h4").count(),catalog.editions.length);
-      await t.locator("#reset").click();await ready();
+      await t.locator("main #reset").click();await ready();
       assert.equal(await t.inputValue("#month"),newest);
       await nav("sources");await fits();
       assert.equal(await t.inputValue("#month"),"");
