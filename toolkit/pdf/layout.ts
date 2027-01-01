@@ -1,8 +1,8 @@
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {readFileSync} from "node:fs";
+import {existsSync,readFileSync} from "node:fs";
 import {resolve} from "node:path";
-import {digest} from "../workspace.ts";
+import {checkout,digest} from "../workspace.ts";
 
 export type Word={x:number;y:number;w:number;h:number;t:string};
 export type Line=Word & {p:number;id:number;words:Word[];links:number[]};
@@ -35,7 +35,10 @@ export function layout(input:string):Layout {
   });
   const raw=run("pdftotext",["-layout","-enc","UTF-8",pdf,"-"]);
   const tsv=run("pdftotext",["-tsv","-enc","UTF-8",pdf,"-"]);
-  const annotations:Link[]=JSON.parse(run(process.env.CLIMATE_PYTHON || (process.platform==="win32"?"python":"python3"),
+  const windows=process.platform==="win32";
+  const venv=resolve(checkout,".venv",windows?"Scripts/python.exe":"bin/python");
+  const python=process.env.CLIMATE_PYTHON || (existsSync(venv)?venv:windows?"python":"python3");
+  const annotations:Link[]=JSON.parse(run(python,
     [fileURLToPath(new URL("annotations.py",import.meta.url)),pdf]));
   const rawLinks=run("pdfinfo",["-url",pdf]).split(/\r?\n/).filter(l=>/^\s*\d+\s+Annotation\s+/.test(l));
   if(rawLinks.length!==annotations.filter(a=>a.url).length) throw Error("Annotation counts disagree between pypdf and Poppler");

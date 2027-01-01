@@ -62,11 +62,22 @@ An existing ID updates that profile. Missing IDs in a batch remain untouched. Ch
 
 ## Convert a PDF or use JSON
 
+Only PDF conversion needs Python. Install uv and Poppler (`pdftotext` and `pdfinfo`). Python 3.13 is the minimum. The checkout pins 3.14 for development. CI checks the locked dependencies, Ruff and the PDF helper on both versions.
+
+```powershell
+uv sync --locked
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m unittest discover -s tests
+```
+
+Use `uv run ruff format .` to apply formatting. For production conversion, after the dependency checks and tests pass on 3.14, run `uv sync --locked --no-dev --python 3.14`. This installs pypdf without Ruff. The converter uses the checkout's `.venv` directly, so conversion works offline without activation. An explicit `CLIMATE_PYTHON` interpreter takes precedence. Without either, the converter tries system Python. Custom interpreters need the locked pypdf version.
+
 ```powershell
 npm run monitor -- pdf ../local-information/inbox/report.pdf 2026-10
 ```
 
-The offline converter supports the monthly and numbered committee report layouts. Use Poppler's pdftotext and pdfinfo, plus Python 3 with pypdf for PDF link rectangles. The parsing, reconciliation and review pages use TypeScript. Set CLIMATE_PYTHON to the interpreter path if needed. Python with pypdf 6.10.2 was tested. PostgreSQL is optional for conversion.
+The offline converter supports the monthly and numbered committee report layouts. Python reads PDF link rectangles. The parsing, reconciliation and review pages use TypeScript. PostgreSQL is optional for conversion.
 
 Keep each original PDF in the private inbox. Use the month at the end of the reporting period. Each run writes to `../local-information/review/<month>/<pdf-sha256>/<output-hash>/`. A matching run verifies and reuses identical files. Changed outputs get a separate directory. The private review.html opens offline with search and links to the original pages. It includes separate entries for publisher narratives, appendix coverage rows and publication references. The archive counts distinct reconciled source names.
 
