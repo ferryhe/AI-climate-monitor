@@ -1,6 +1,7 @@
 import {chromium} from "playwright-core";
 import assert from "node:assert/strict";
 import {preview} from "../toolkit/preview/index.ts";
+import {render} from "../toolkit/dashboard/index.ts";
 import {read} from "../toolkit/workspace.ts";
 import type {ArchiveIndex} from "../contracts/archive.ts";
 
@@ -8,6 +9,14 @@ const browser=await chromium.launch({channel:"chrome",headless:true});
 const {server,url}=await preview();
 const catalog=read("docs/data/catalog.json") as ArchiveIndex|{version:1};
 try {
+  const offline=await browser.newPage();
+  const offlineErrors:string[]=[];
+  offline.on("pageerror",error=>offlineErrors.push(error.message));
+  await offline.setContent(render({issues:[{issue:"sample",label:"Sample",edition:"1",month:"2026-01",
+    pdf:"sample.pdf",review:"review.html",items:[],sources:[]}],events:[]}));
+  await offline.locator('#month option[value="sample"]').waitFor({state:"attached",timeout:5000});
+  assert.deepEqual(offlineErrors,[]);
+  await offline.close();
   for (const width of [1440,1024,768,390,320]) {
     const t=await browser.newPage({viewport:{width,height:920}});
     t.setDefaultTimeout(6000);

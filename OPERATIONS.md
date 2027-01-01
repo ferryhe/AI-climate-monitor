@@ -4,7 +4,7 @@ Run the following commands from the **AI-climate-monitor** checkout. The parent 
 
 ## Preview and verify
 
-Use Node.js 24, npm and Chrome. The browser uses native ES modules. TypeScript and Playwright are development dependencies. The checked-in `docs/` directory works on any static host under a project subpath.
+Use Node.js 26 LTS, npm 12 and Chrome. See [versions and dependencies](README.md#versions-and-dependencies) for exact versions and compatibility. The browser uses native ES modules. TypeScript and Playwright are development dependencies. The checked-in `docs/` directory works on any static host under a project subpath.
 
 ```powershell
 npm ci
@@ -66,7 +66,7 @@ An existing ID updates that profile. Missing IDs in a batch remain untouched. Ch
 npm run monitor -- pdf ../local-information/inbox/report.pdf 2026-10
 ```
 
-The offline converter supports the monthly and numbered committee report layouts. Use Poppler's pdftotext and pdfinfo, plus Python 3 with pypdf for PDF link rectangles. The parsing, reconciliation and review pages use TypeScript. Set CLIMATE_PYTHON to the interpreter path if needed. Python with pypdf 6.10.2 was tested. PostgreSQL is optional for conversion.
+The offline converter supports the monthly and numbered committee report layouts. Run `npm ci` to install @cantoo/pdf-lib and put Poppler's `pdftotext` and `pdfinfo` on PATH. TypeScript reads link rectangles and destinations with @cantoo/pdf-lib and checks the external link count against Poppler. Run `npm run test:pdf` to verify the offline converter with a synthetic report. PostgreSQL is optional for conversion.
 
 Keep each original PDF in the private inbox. Use the month at the end of the reporting period. Each run writes to `../local-information/review/<month>/<pdf-sha256>/<output-hash>/`. A matching run verifies and reuses identical files. Changed outputs get a separate directory. The private review.html opens offline with search and links to the original pages. It includes separate entries for publisher narratives, appendix coverage rows and publication references. The archive counts distinct reconciled source names.
 

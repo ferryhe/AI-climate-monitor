@@ -4,9 +4,34 @@ A lightweight climate research monitor for actuaries. Read monthly updates, exec
 
 **Start here** — [Live monitor](https://ferryhe.github.io/AI-climate-monitor/) · [Operating guide](OPERATIONS.md) · [Archive contract](contracts/archive.ts)
 
-With Node.js 24, run `npm ci` and `npm run preview` to view the [local site](http://127.0.0.1:8766/). Run `npm run setup` before using the local editorial workflow. The public edition archive displays cleared records and source links. Original report downloads are currently unavailable.
+With Node.js 26 LTS and npm 12, run `npm ci` and `npm run preview` to view the [local site](http://127.0.0.1:8766/). Run `npm run setup` before using the local editorial workflow. The public edition archive displays cleared records and source links. Original report downloads are currently unavailable.
 
 The initial catalogue includes the first 15 updates and compact filter keys for the entire archive. Other pages, edition summaries, full-text search and calendar histories load on demand. The globe loads independently.
+
+## Versions and dependencies
+
+Reading the published site only requires a browser. Development, testing and offline PDF conversion use the tools below. Python is not required.
+
+| Tool | Version | Where it is used |
+| --- | --- | --- |
+| [Node.js](https://nodejs.org/en/about/previous-releases) | 26.15.1 LTS for development and CI, minimum 22.18.0 | Runs the TypeScript CLI, preview and tests. The default is in [`.nvmrc`](.nvmrc). |
+| [npm](https://www.npmjs.com/package/npm/v/12.2.3) | 12.2.3 with Node 26 | Installs the exact packages in [`package-lock.json`](package-lock.json) with `npm ci`. Use the bundled npm on older Node releases. |
+| TypeScript / @types/node | 7.1.2 / 22.20.8 | Type checking and browser builds. Node types follow the oldest supported major. |
+| @cantoo/pdf-lib | 2.11.1 | Reads PDF link rectangles and destinations locally. |
+| [Poppler](https://poppler.freedesktop.org/) | [Windows 26.09.0](https://github.com/oschwartz10612/poppler-windows/releases/tag/v26.09.0-0) tested, Linux CI uses the Ubuntu package | PDF conversion and `npm run test:pdf` require `pdftotext` and `pdfinfo` on PATH. |
+| playwright-core | 1.66.1 | Browser tests use a locally installed Google Chrome. |
+| PostgreSQL | 16 | Database imports, backups and database tests. Optional for preview and PDF conversion. |
+
+Select Node 26.15.1 with `nvm use` if your version manager reads `.nvmrc`, or [install it directly](https://nodejs.org/en/download/archive/v26.15.1). It ships with npm 11.21.3. To match CI, run the following in your Node 26 environment. The global install updates npm for that environment.
+
+```sh
+node -v
+npm install --global npm@12.2.3
+npm -v
+npm ci
+```
+
+For PDF work, check `pdftotext -v` and `pdfinfo -v`, then run `npm run test:pdf`. See the [operating guide](OPERATIONS.md) for the full test and setup commands.
 
 ## Workspace design
 
