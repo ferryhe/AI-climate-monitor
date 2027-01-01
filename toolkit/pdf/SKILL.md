@@ -11,7 +11,7 @@ description: Select the latest Climate Monitor attachments, convert individual o
 
 ## Convert in order
 
-Use `npm run monitor -- pdf <path> YYYY-MM` for one document or `npm run monitor -- archive ../local-information/review/<batch>/selection.json` for several. See OPERATIONS.md for manifest fields. Work one file at a time. Check the returned index and each validation.json. Install Poppler and run `uv sync --locked` in the checkout before going offline to prepare Python 3.14 and pypdf for link positions. Conversion needs no network, database or hosted AI.
+Use `npm run monitor -- pdf <path> YYYY-MM` for one document or `npm run monitor -- archive ../local-information/review/<batch>/selection.json` for several. See OPERATIONS.md for manifest fields. Work one file at a time. Check the returned index and each validation.json. Install Poppler and run `npm ci` to prepare @cantoo/pdf-lib for link positions. Conversion needs no network, database or hosted AI.
 
 | Part | Reconciliation |
 | --- | --- |

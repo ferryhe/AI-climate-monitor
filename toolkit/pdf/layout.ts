@@ -1,12 +1,12 @@
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {existsSync,readFileSync} from "node:fs";
+import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
-import {checkout,digest} from "../workspace.ts";
+import {digest} from "../workspace.ts";
 
 export type Word={x:number;y:number;w:number;h:number;t:string};
 export type Line=Word & {p:number;id:number;words:Word[];links:number[]};
-type Link={page:number;x:number;y:number;right:number;bottom:number;url?:string;pageTarget?:number};
+type Link={page:number;x:number;y:number;right:number;bottom:number;url?:string;action?:string;pageTarget?:number;target?:string};
 export type Layout={raw:string;sha256:string;pages:number;lines:Line[];annotations:Link[]};
 export const compact=(s:string)=>s.toUpperCase().replace(/\s+/g,"");
 export const join=(lines:Line[])=>lines.map(l=>l.t).join(" ").trim();
@@ -35,13 +35,10 @@ export function layout(input:string):Layout {
   });
   const raw=run("pdftotext",["-layout","-enc","UTF-8",pdf,"-"]);
   const tsv=run("pdftotext",["-tsv","-enc","UTF-8",pdf,"-"]);
-  const windows=process.platform==="win32";
-  const venv=resolve(checkout,".venv",windows?"Scripts/python.exe":"bin/python");
-  const python=process.env.CLIMATE_PYTHON || (existsSync(venv)?venv:windows?"python":"python3");
-  const annotations:Link[]=JSON.parse(run(python,
-    [fileURLToPath(new URL("annotations.py",import.meta.url)),pdf]));
+  const annotations:Link[]=JSON.parse(run(process.execPath,
+    [fileURLToPath(new URL("annotations.ts",import.meta.url)),pdf]));
   const rawLinks=run("pdfinfo",["-url",pdf]).split(/\r?\n/).filter(l=>/^\s*\d+\s+Annotation\s+/.test(l));
-  if(rawLinks.length!==annotations.filter(a=>a.url).length) throw Error("Annotation counts disagree between pypdf and Poppler");
+  if(rawLinks.length!==annotations.filter(a=>a.url).length) throw Error("Annotation counts disagree between @cantoo/pdf-lib and Poppler");
   const lines:Line[]=[];
   let pages=0;
   for(const row of tsv.split(/\r?\n/)) {
