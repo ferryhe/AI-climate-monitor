@@ -7,12 +7,10 @@ import {readHighlights,type Briefing} from "../insight/highlights.ts";
 import {companions} from "../insight/companion.ts";
 import {curatedDates} from "../events/curated.ts";
 import type {DateCollection} from "../../contracts/archive.ts";
-import ts from "typescript";
+import {stripTypeScriptTypes} from "node:module";
 
 const contents=(name:string)=>readFileSync(join(checkout,name),"utf8");
-const inline=(path:string)=>ts.transpileModule(contents(path),{compilerOptions:{
-  target:ts.ScriptTarget.ES2023,module:ts.ModuleKind.ESNext
-}}).outputText;
+const inline=(path:string)=>stripTypeScriptTypes(contents(path));
 
 export function render(data:Dashboard & {briefings?:Briefing[];links?:Record<string,Original>;companions?:ReturnType<typeof companions>;curated?:DateCollection}) {
   // Only type imports are allowed here. Inline the local scripts so file://

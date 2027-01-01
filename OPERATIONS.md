@@ -4,7 +4,7 @@ Run the following commands from the **AI-climate-monitor** checkout. The parent 
 
 ## Preview and verify
 
-Use Node.js 24, npm and Chrome. The browser uses native ES modules. TypeScript and Playwright are development dependencies. The checked-in `docs/` directory works on any static host under a project subpath.
+Use Node.js 26 LTS, npm 12 and Chrome. See [versions and dependencies](README.md#versions-and-dependencies) for exact versions and compatibility. The browser uses native ES modules. TypeScript and Playwright are development dependencies. The checked-in `docs/` directory works on any static host under a project subpath.
 
 ```powershell
 npm ci
